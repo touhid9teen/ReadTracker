@@ -7,6 +7,7 @@ export default defineConfig({
     name: "ReadTrack",
     description: "Track your reading time and build a focused reading habit.",
     permissions: ["alarms", "notifications", "storage"],
+    host_permissions: ["http://localhost:3001/*"],
     action: {
       default_title: "ReadTrack",
       default_icon: "icon-128.png",

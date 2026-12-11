@@ -64,3 +64,13 @@ model UserSettings {
 
   @@map("user_settings")
 }
+
+model AuthRateLimit {
+  keyHash         String   @id @db.Char(64)
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @db.Timestamptz(3)
+  expiresAt       DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("auth_rate_limits")
+}

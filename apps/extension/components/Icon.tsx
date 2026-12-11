@@ -11,7 +11,8 @@ export type IconName =
   | "target"
   | "bell"
   | "cloud"
-  | "sparkle";
+  | "sparkle"
+  | "user";
 
 export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconName }) {
   const shared = {
@@ -48,5 +49,7 @@ export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconN
       return <svg {...shared}><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9Z" /><path d="M12 11v7m-3-3 3 3 3-3" /></svg>;
     case "sparkle":
       return <svg {...shared}><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" /></svg>;
+    case "user":
+      return <svg {...shared}><circle cx="12" cy="8" r="3.5" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg>;
   }
 }

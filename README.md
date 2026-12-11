@@ -26,9 +26,14 @@ For a local PostgreSQL database, copy the API environment template and start Pos
 
 ```sh
 cp apps/api/.env.example apps/api/.env
+cd apps/api
+npx auth secret
+cd ../..
 docker compose up -d postgres
 npm run db:migrate --workspace @readtrack/api -- --name init
 ```
+
+The extension's Account view supports registration and sign-in against the local API. Extension bearer sessions expire after 24 hours.
 
 Stop PostgreSQL with `docker compose down`; its named volume keeps the local database for the next run.
 
@@ -41,7 +46,7 @@ npm run dev:extension
 npm run dev:api
 ```
 
-The extension's WXT development server uses port `3000`; the API uses `3001` so both can run at the same time. The API health endpoint is available at `http://localhost:3001/api/health`; the database readiness check is `http://localhost:3001/api/health/ready`.
+The extension's WXT development server uses port `3000`; the API uses `3001` so both can run at the same time. The extension Account view currently connects to `http://localhost:3001`, so keep the API and PostgreSQL service running while signing in during development. Configure the deployed API origin and extension host permission before publishing. The API applies PostgreSQL-backed limits of 10 login attempts per IP every 15 minutes and 5 registrations per IP per hour; deployed reverse proxies must provide a sanitized `X-Forwarded-For` or `X-Real-IP` header. The API health endpoint is available at `http://localhost:3001/api/health`; the database readiness check is `http://localhost:3001/api/health/ready`.
 
 When `npm run dev:extension` is running, WXT writes the development extension to `apps/extension/.output/chrome-mv3-dev`. Load that directory from `chrome://extensions` with Developer mode enabled. Production builds are written to `apps/extension/.output/chrome-mv3`.
 
@@ -54,4 +59,4 @@ Build either workspace with `npm run build:extension` or `npm run build:api`.
 - Only one timer can run at a time. Pomodoro focus and break transitions can notify through Chrome notifications.
 - The popup's History view and today's reading total use locally saved sessions. Statistics and cloud sync will be connected in later phases.
 - Next.js Route Handlers will validate inputs and derive the user identity from authenticated server context.
-- PostgreSQL and Prisma are configured in `apps/api`; `User`, `ReadingSession`, and `UserSettings` form the initial schema. Authentication, session/statistics endpoints, and cloud sync are later phases.
+- PostgreSQL, Prisma, and Auth.js are configured in `apps/api`; `User`, `ReadingSession`, and `UserSettings` form the initial schema. Reading-session APIs and cloud sync are later phases.

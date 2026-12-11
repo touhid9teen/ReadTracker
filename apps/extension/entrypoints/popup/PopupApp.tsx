@@ -16,8 +16,10 @@ import {
   createStopwatchController,
 } from "../../services/timer-controllers";
 import { formatCompactDuration } from "../../services/timer-format";
+import { useAuthStore } from "../../hooks/useAuthStore";
+import { AccountView } from "../../views/AccountView";
 
-type Section = "timer" | "pomodoro" | "stopwatch" | "statistics" | "history" | "settings";
+type Section = "timer" | "pomodoro" | "stopwatch" | "statistics" | "history" | "settings" | "account";
 
 const timerSections: { id: Section; label: string; icon: IconName }[] = [
   { id: "timer", label: "Timer", icon: "timer" },
@@ -34,6 +36,7 @@ const librarySections: { id: Section; label: string; icon: IconName }[] = [
 export function PopupApp() {
   const [section, setSection] = useState<Section>("timer");
   const timerStore = useTimerStore();
+  const auth = useAuthStore();
   const countdown = createCountdownController(timerStore);
   const stopwatch = createStopwatchController(timerStore);
   const pomodoro = createPomodoroController(timerStore);
@@ -50,13 +53,13 @@ export function PopupApp() {
       <header className="mb-[19px] flex min-h-10 items-center justify-between">
         <Brand />
         <button
-          aria-label="Open settings"
-          aria-current={section === "settings" ? "page" : undefined}
+          aria-label={auth.user ? `Account: ${auth.user.name ?? auth.user.email}` : "Sign in or register"}
+          aria-current={section === "account" ? "page" : undefined}
           className="grid size-[34px] cursor-pointer place-items-center rounded-[11px] border border-transparent bg-transparent p-0 text-[#8990a7] transition-colors duration-150 hover:border-[rgba(152,129,246,0.2)] hover:bg-[rgba(123,97,226,0.13)] hover:text-[#c8b9ff] aria-[current=page]:border-[rgba(152,129,246,0.2)] aria-[current=page]:bg-[rgba(123,97,226,0.13)] aria-[current=page]:text-[#c8b9ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] [&_svg]:size-[18px]"
-          onClick={() => setSection("settings")}
+          onClick={() => setSection("account")}
           type="button"
         >
-          <Icon name="settings" />
+          <Icon name="user" />
         </button>
       </header>
 
@@ -91,6 +94,7 @@ export function PopupApp() {
         {section === "statistics" && <StatisticsView />}
         {section === "history" && <HistoryView sessions={timerStore.state.sessions} />}
         {section === "settings" && <SettingsView pomodoro={pomodoro} />}
+        {section === "account" && <AccountView auth={auth} />}
       </section>
 
       <footer className="flex justify-between px-0.5 pt-3 text-[9px] text-[#646d87]">
