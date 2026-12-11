@@ -15,9 +15,7 @@
 }
 
 body {
-  margin: 0;
-  min-width: 380px;
-  min-height: 600px;
+  @apply m-0 min-h-[600px] min-w-[380px] bg-[#0a0d19] text-[#f4f5ff];
   background:
     radial-gradient(ellipse at 85% 8%, rgba(99, 78, 205, 0.16), transparent 32%),
     #0a0d19;
@@ -34,11 +32,7 @@ button:focus-visible {
 }
 
 .app-shell {
-  width: 400px;
-  min-height: 600px;
-  max-height: 600px;
-  padding: 20px 18px 15px;
-  overflow-y: auto;
+  @apply max-h-[600px] min-h-[600px] w-[400px] overflow-y-auto px-[18px] pb-[15px] pt-5;
   scrollbar-color: rgba(130, 143, 180, 0.35) transparent;
   scrollbar-width: thin;
   background:
@@ -58,13 +52,11 @@ button:focus-visible {
 }
 
 .app-header {
-  justify-content: space-between;
-  min-height: 40px;
-  margin-bottom: 19px;
+  @apply mb-[19px] flex min-h-10 items-center justify-between;
 }
 
 .brand-lockup {
-  gap: 10px;
+  @apply gap-2.5;
 }
 
 .brand-mark {
@@ -91,11 +83,7 @@ button:focus-visible {
 }
 
 .icon-button {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  padding: 0;
+  @apply grid size-[34px] cursor-pointer place-items-center rounded-[11px] border border-transparent bg-transparent p-0;
   color: #8990a7;
   border: 1px solid transparent;
   border-radius: 11px;
@@ -117,31 +105,23 @@ button:focus-visible {
 }
 
 .navigation {
-  gap: 5px;
-  padding: 4px;
+  @apply flex items-center gap-[5px] rounded-[14px] border p-1;
   border: 1px solid rgba(130, 143, 180, 0.1);
   border-radius: 14px;
   background: rgba(20, 25, 44, 0.78);
 }
 
 .tool-navigation {
-  margin-bottom: 8px;
+  @apply mb-2;
 }
 
 .section-navigation {
-  margin-bottom: 20px;
+  @apply mb-5;
   background: rgba(15, 19, 34, 0.62);
 }
 
 .navigation-button {
-  display: flex;
-  min-width: 0;
-  height: 36px;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 7px;
+  @apply flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-transparent px-[7px];
   color: #929ab4;
   border: 1px solid transparent;
   border-radius: 10px;
@@ -171,7 +151,7 @@ button:focus-visible {
 }
 
 .view-container {
-  min-height: 443px;
+  @apply min-h-[443px];
   animation: view-enter 180ms ease-out;
 }
 
@@ -181,7 +161,7 @@ button:focus-visible {
 }
 
 .view-heading {
-  margin: 0 0 15px 2px;
+  @apply mb-[15px] ml-0.5 mt-0;
 }
 
 .view-heading > span {
@@ -207,19 +187,14 @@ button:focus-visible {
 .summary-card,
 .metric-card,
 .tip-card {
+  @apply border;
   border: 1px solid rgba(136, 147, 183, 0.13);
   background: linear-gradient(150deg, rgba(28, 34, 56, 0.88), rgba(20, 24, 41, 0.9));
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
 .timer-card {
-  display: flex;
-  min-height: 315px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 18px 18px 15px;
-  border-radius: 20px;
+  @apply flex min-h-[315px] flex-col items-center justify-center rounded-[20px] px-[18px] pb-[15px] pt-[18px];
 }
 
 .timer-orbit {
@@ -278,17 +253,13 @@ button:focus-visible {
 
 .primary-button,
 .secondary-button {
-  display: inline-flex;
-  min-height: 38px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
+  @apply inline-flex min-h-[38px] items-center justify-center rounded-xl;
   font-size: 12px;
   font-weight: 630;
 }
 
 .primary-button {
-  width: 100%;
+  @apply w-full;
   color: #f5f2ff;
   border: 1px solid rgba(188, 172, 255, 0.17);
   background: linear-gradient(105deg, #684ce3, #566fe7);
@@ -302,7 +273,7 @@ button:focus-visible {
 }
 
 .secondary-button {
-  width: 98px;
+  @apply w-[98px];
   color: #c5cbe0;
   border: 1px solid rgba(137, 149, 183, 0.16);
   background: rgba(44, 51, 76, 0.8);
@@ -340,9 +311,7 @@ button:focus-visible {
 }
 
 .timer-controls {
-  display: flex;
-  width: 100%;
-  gap: 8px;
+  @apply flex w-full gap-2;
 }
 
 .timer-controls .primary-button {
@@ -355,11 +324,7 @@ button:focus-visible {
 }
 
 .summary-card {
-  min-height: 68px;
-  gap: 11px;
-  margin-top: 12px;
-  padding: 11px 13px;
-  border-radius: 15px;
+  @apply mt-3 flex min-h-[68px] items-center gap-[11px] rounded-[15px] px-[13px] py-[11px];
 }
 
 .summary-icon,
