@@ -313,6 +313,17 @@ export function StatisticsView({
     readingMinutes: Math.round(day.readingSeconds / 60),
   }));
 
+  if (!userId) {
+    return (
+      <>
+        <ViewHeading eyebrow="YOUR READING RHYTHM" title="Statistics" />
+        <section className="rounded-[17px] border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] p-[15px] text-center shadow-[0_12px_30px_rgba(0,0,0,0.12)]">
+          <p className="m-0 text-[10px] leading-relaxed text-[#828ba6]">Sign in to view your reading statistics.</p>
+        </section>
+      </>
+    );
+  }
+
   return (
     <>
       <ViewHeading eyebrow="YOUR READING RHYTHM" title="Statistics" />

@@ -147,13 +147,15 @@ export function PopupApp() {
             ← Back to timers
           </button>
           <AccountView auth={auth} />
-          <div className="mt-5">
-            <StatisticsView
-              localSessions={timerStore.state.sessions}
-              refreshKey={cloudHistory?.sessions.length ?? 0}
-              userId={auth.user?.id ?? null}
-            />
-          </div>
+          {auth.user && (
+            <div className="mt-5">
+              <StatisticsView
+                localSessions={timerStore.state.sessions}
+                refreshKey={cloudHistory?.sessions.length ?? 0}
+                userId={auth.user.id}
+              />
+            </div>
+          )}
         </>
       ) : (
         <section className="min-h-[468px]">
