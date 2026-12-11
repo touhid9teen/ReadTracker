@@ -1,5 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import type { AnalyticsRange } from "@readtrack/shared";
 import { Icon, type IconName } from "../components/Icon";
+import { getReadingAnalytics, type ReadingAnalytics } from "../services/analytics-client";
 import type {
   CountdownController,
   PomodoroController,
@@ -246,35 +248,154 @@ export function StopwatchView({ stopwatch }: { stopwatch: StopwatchController })
   );
 }
 
-export function StatisticsView() {
+export function StatisticsView({
+  userId,
+  localSessions,
+  refreshKey,
+}: {
+  userId: string | null;
+  localSessions: StoredReadingSession[];
+  refreshKey: number;
+}) {
+  const [range, setRange] = useState<AnalyticsRange>("7d");
+  const [remoteResult, setRemoteResult] = useState<{ userId: string; range: AnalyticsRange; data: ReadingAnalytics } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [charts, setCharts] = useState<typeof import("recharts") | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void import("recharts").then((module) => {
+      if (active) setCharts(module);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!userId) {
+      setRemoteResult(null);
+      setError(null);
+      return () => { active = false; };
+    }
+
+    setError(null);
+    void getReadingAnalytics(range).then((data) => {
+      if (active) setRemoteResult({ userId, range, data });
+    }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof Error ? cause.message : "Could not load reading statistics.");
+    });
+    return () => { active = false; };
+  }, [range, refreshKey, userId]);
+
+  const analytics = remoteResult?.userId === userId && remoteResult.range === range
+    ? remoteResult.data
+    : getLocalAnalytics(range, localSessions);
+  const chartDays = analytics.days.map((day) => ({
+    ...day,
+    readingMinutes: Math.round(day.readingSeconds / 60),
+  }));
+
   return (
     <>
       <ViewHeading eyebrow="YOUR READING RHYTHM" title="Statistics" />
       <div className="mb-3 flex justify-center gap-[7px]" aria-label="Statistics range">
-        <span className="rounded-full border border-[rgba(130,144,181,0.15)] bg-[rgba(12,16,29,0.42)] px-[13px] py-1.5 text-[10px] text-[#aeb5cc] border-[rgba(153,130,255,0.4)] bg-[rgba(112,83,223,0.19)] text-[#ded6ff]">7 days</span>
-        <span className="rounded-full border border-[rgba(130,144,181,0.15)] bg-[rgba(12,16,29,0.42)] px-[13px] py-1.5 text-[10px] text-[#aeb5cc]">30 days</span>
-        <span className="rounded-full border border-[rgba(130,144,181,0.15)] bg-[rgba(12,16,29,0.42)] px-[13px] py-1.5 text-[10px] text-[#aeb5cc]">90 days</span>
+        {(["7d", "30d", "90d"] as const).map((item) => (
+          <button
+            aria-pressed={range === item}
+            className={`rounded-full border px-[13px] py-1.5 text-[10px] transition-colors ${range === item ? "border-[rgba(153,130,255,0.4)] bg-[rgba(112,83,223,0.19)] text-[#ded6ff]" : "border-[rgba(130,144,181,0.15)] bg-[rgba(12,16,29,0.42)] text-[#aeb5cc] hover:text-white"}`}
+            key={item}
+            onClick={() => setRange(item)}
+            type="button"
+          >
+            {item.toUpperCase()}
+          </button>
+        ))}
       </div>
       <div className="mb-[11px] grid grid-cols-2 gap-[9px]">
-        <MetricCard icon="timer" label="Reading time" value="—" />
-        <MetricCard icon="book" label="Sessions" value="0" />
-        <MetricCard icon="target" label="Current streak" value="—" />
-        <MetricCard icon="chart" label="Daily goal" value="Not set" />
+        <MetricCard icon="timer" label="Reading time" value={formatCompactDuration(analytics.totalReadingSeconds)} />
+        <MetricCard icon="book" label="Sessions" value={String(analytics.totalSessions)} />
+        <MetricCard icon="target" label="Current streak" value={`${analytics.currentStreakDays} ${analytics.currentStreakDays === 1 ? "day" : "days"}`} />
+        <MetricCard icon="chart" label="Daily goal" value={`${formatCompactDuration(analytics.dailyGoalMinutes * 60)} / day`} />
       </div>
       <section className="border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] shadow-[0_12px_30px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.025)] rounded-[17px] p-[15px] pb-3">
-        <div className="flex min-h-[21px] items-center justify-between [&_h3]:m-0 [&_h3]:text-xs [&_h3]:font-medium [&_h3]:text-[#e8eaf5]"><h3>Reading activity</h3><span className="text-[9px] text-[#78819d]">This week</span></div>
-        <div className="my-[13px] mx-0.5 flex h-[94px] justify-around gap-[7px] border-b border-[rgba(139,151,186,0.14)] [background:repeating-linear-gradient(to_bottom,transparent_0,transparent_30px,rgba(129,143,179,0.08)_31px,transparent_32px)]" aria-hidden="true">
-          {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => (
-            <div className="flex flex-1 flex-col items-center justify-end gap-[6px] text-[8px] text-[#7f88a1]" key={`${day}-${index}`}>
-              <span className="h-[5px] w-[13px] rounded-t-lg rounded-b-[1px] bg-[rgba(124,98,230,0.32)]" />
-              <span>{day}</span>
-            </div>
-          ))}
+        <div className="flex min-h-[21px] items-center justify-between [&_h3]:m-0 [&_h3]:text-xs [&_h3]:font-medium [&_h3]:text-[#e8eaf5]"><h3>Reading activity</h3><span className="text-[9px] text-[#78819d]">{userId ? "Your account" : "This device"}</span></div>
+        <div className="mt-[10px] h-[115px] w-full" aria-label={`Reading activity for the last ${range.slice(0, -1)} days`}>
+          {charts && (
+            <charts.ResponsiveContainer height="100%" width="100%">
+              <charts.BarChart data={chartDays} margin={{ top: 4, right: 2, bottom: 0, left: 0 }}>
+                <charts.CartesianGrid vertical={false} stroke="rgba(129,143,179,0.12)" />
+                <charts.XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#7f88a1", fontSize: 8 }} interval="preserveStartEnd" minTickGap={12} />
+                <charts.YAxis hide domain={[0, (maximum: number) => Math.max(maximum, analytics.dailyGoalMinutes)]} />
+                <charts.Tooltip
+                  cursor={{ fill: "rgba(124,98,230,0.08)" }}
+                  contentStyle={{ background: "#171c2d", border: "1px solid rgba(136,147,183,0.2)", borderRadius: 10, color: "#e8eaf5", fontSize: 10 }}
+                  formatter={(value) => [`${Number(value)} min`, "Reading"]}
+                  labelStyle={{ color: "#aeb5cc" }}
+                />
+                <charts.ReferenceLine y={analytics.dailyGoalMinutes} stroke="rgba(95,212,159,0.65)" strokeDasharray="4 4" />
+                <charts.Bar dataKey="readingMinutes" fill="#795df1" radius={[4, 4, 1, 1]} maxBarSize={18} />
+              </charts.BarChart>
+            </charts.ResponsiveContainer>
+          )}
         </div>
-        <p className="m-0 text-center text-[9px] text-[#7f88a1]">Complete a reading session to see your activity here.</p>
+        {error && userId && <p aria-live="polite" className="mb-0 mt-1 text-center text-[9px] text-amber-300">Showing this device’s data. {error}</p>}
       </section>
     </>
   );
+}
+
+function getLocalAnalytics(range: AnalyticsRange, sessions: StoredReadingSession[]): ReadingAnalytics {
+  const dayCount = range === "7d" ? 7 : range === "30d" ? 30 : 90;
+  const today = localDateKey(new Date());
+  const firstDay = shiftLocalDate(today, -(dayCount - 1));
+  const byDate = new Map<string, { readingSeconds: number; sessionCount: number }>();
+  for (const session of sessions) {
+    const date = localDateKey(new Date(session.endedAtMs));
+    const current = byDate.get(date) ?? { readingSeconds: 0, sessionCount: 0 };
+    current.readingSeconds += session.durationSeconds;
+    current.sessionCount += 1;
+    byDate.set(date, current);
+  }
+
+  const days = Array.from({ length: dayCount }, (_, index) => {
+    const date = shiftLocalDate(firstDay, index);
+    const [year, month, day] = date.split("-").map(Number);
+    const dateObj = new Date(year, month - 1, day, 12);
+    const aggregate = byDate.get(date);
+    return {
+      date,
+      label: new Intl.DateTimeFormat(undefined, dayCount === 7 ? { weekday: "short" } : { month: "short", day: "numeric" }).format(dateObj),
+      readingSeconds: aggregate?.readingSeconds ?? 0,
+      sessionCount: aggregate?.sessionCount ?? 0,
+    };
+  });
+
+  let streakCursor = byDate.has(today) ? today : shiftLocalDate(today, -1);
+  let currentStreakDays = 0;
+  while (byDate.has(streakCursor) && currentStreakDays < 366) {
+    currentStreakDays += 1;
+    streakCursor = shiftLocalDate(streakCursor, -1);
+  }
+
+  return {
+    range,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    totalReadingSeconds: days.reduce((total, day) => total + day.readingSeconds, 0),
+    totalSessions: days.reduce((total, day) => total + day.sessionCount, 0),
+    currentStreakDays,
+    dailyGoalMinutes: 180,
+    days,
+  };
+}
+
+function localDateKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function shiftLocalDate(date: string, days: number) {
+  const [year, month, day] = date.split("-").map(Number);
+  const shifted = new Date(year, month - 1, day + days, 12);
+  return localDateKey(shifted);
 }
 
 export function HistoryView({ sessions }: { sessions: StoredReadingSession[] }) {

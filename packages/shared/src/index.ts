@@ -25,3 +25,6 @@ export const createReadingSessionsSchema = z.object({
   path: ["sessions"],
 });
 export type CreateReadingSessionsInput = z.infer<typeof createReadingSessionsSchema>;
+
+export const analyticsRangeSchema = z.enum(["7d", "30d", "90d"]);
+export type AnalyticsRange = z.infer<typeof analyticsRangeSchema>;

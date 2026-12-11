@@ -121,7 +121,13 @@ export function PopupApp() {
         {section === "timer" && <TimerView timer={countdown} todayReadingLabel={todayReadingLabel} />}
         {section === "pomodoro" && <PomodoroView pomodoro={pomodoro} />}
         {section === "stopwatch" && <StopwatchView stopwatch={stopwatch} />}
-        {section === "statistics" && <StatisticsView />}
+        {section === "statistics" && (
+          <StatisticsView
+            localSessions={timerStore.state.sessions}
+            refreshKey={cloudHistory?.sessions.length ?? 0}
+            userId={auth.user?.id ?? null}
+          />
+        )}
         {section === "history" && <HistoryView sessions={historySessions} />}
         {section === "settings" && <SettingsView pomodoro={pomodoro} />}
         {section === "account" && <AccountView auth={auth} />}
