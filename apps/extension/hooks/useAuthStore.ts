@@ -3,16 +3,14 @@ import {
   clearAuthToken,
   getCurrentUser,
   readAuthToken,
-  registerWithPassword,
-  signInWithPassword,
+  signInWithOAuth,
   type AuthUser,
 } from "../services/auth-client";
 
 export interface AuthStore {
   user: AuthUser | null;
   ready: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -43,14 +41,9 @@ export function useAuthStore(): AuthStore {
     };
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const signedInUser = await signInWithPassword(email, password);
+  const signIn = useCallback(async () => {
+    const signedInUser = await signInWithOAuth();
     setUser(signedInUser);
-  }, []);
-
-  const register = useCallback(async (name: string, email: string, password: string) => {
-    const registeredUser = await registerWithPassword(name, email, password);
-    setUser(registeredUser);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -58,5 +51,5 @@ export function useAuthStore(): AuthStore {
     setUser(null);
   }, []);
 
-  return { user, ready, signIn, register, signOut };
+  return { user, ready, signIn, signOut };
 }

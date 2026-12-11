@@ -30,10 +30,12 @@ cd apps/api
 npx auth secret
 cd ../..
 docker compose up -d postgres
-npm run db:migrate --workspace @readtrack/api -- --name init
+npm run db:migrate --workspace @readtrack/api
 ```
 
-The extension's Account view supports registration and sign-in against the local API. Extension bearer sessions expire after 24 hours.
+Configure Google and GitHub OAuth applications and put their credentials in `apps/api/.env` (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GITHUB_ID`, and `AUTH_GITHUB_SECRET`). Set the callback URL in both provider consoles to `http://localhost:3001/api/auth/callback/google` or `http://localhost:3001/api/auth/callback/github`, respectively.
+
+Load the extension from `apps/extension/.output/chrome-mv3-dev`, open its popup DevTools, and run `chrome.identity.getRedirectURL()`. Copy the returned URL into `AUTH_EXTENSION_REDIRECT_URL`, then restart the API. The extension's Account view uses Google/GitHub OAuth for both sign-in and first-time account creation; ReadTrack does not accept or store passwords. Extension bearer tokens expire after 24 hours.
 
 Stop PostgreSQL with `docker compose down`; its named volume keeps the local database for the next run.
 

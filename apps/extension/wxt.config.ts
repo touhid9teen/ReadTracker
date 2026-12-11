@@ -6,7 +6,7 @@ export default defineConfig({
   manifest: {
     name: "ReadTrack",
     description: "Track your reading time and build a focused reading habit.",
-    permissions: ["alarms", "notifications", "storage"],
+    permissions: ["alarms", "identity", "notifications", "storage"],
     host_permissions: ["http://localhost:3001/*"],
     action: {
       default_title: "ReadTrack",

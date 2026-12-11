@@ -19,18 +19,59 @@ enum ReadingSessionStatus {
 }
 
 model User {
-  id            String           @id @default(uuid()) @db.Uuid
-  name          String?          @db.VarChar(100)
-  email         String           @unique @db.VarChar(320)
-  emailVerified DateTime?        @db.Timestamptz(3)
-  image         String?
-  passwordHash  String?          @db.VarChar(255)
-  sessions      ReadingSession[]
-  settings      UserSettings?
-  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+  id              String           @id @default(uuid()) @db.Uuid
+  name            String?          @db.VarChar(100)
+  email           String?          @unique @db.VarChar(320)
+  emailVerified   DateTime?        @db.Timestamptz(3)
+  image           String?
+  accounts        Account[]
+  authSessions    Session[]
+  readingSessions ReadingSession[]
+  settings        UserSettings?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
 
   @@map("users")
+}
+
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique
+  userId       String   @db.Uuid
+  expires      DateTime @db.Timestamptz(3)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime @db.Timestamptz(3)
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
 }
 
 model ReadingSession {
@@ -63,14 +104,4 @@ model UserSettings {
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_settings")
-}
-
-model AuthRateLimit {
-  keyHash         String   @id @db.Char(64)
-  attempts        Int      @default(0)
-  windowStartedAt DateTime @db.Timestamptz(3)
-  expiresAt       DateTime @db.Timestamptz(3)
-
-  @@index([expiresAt])
-  @@map("auth_rate_limits")
 }

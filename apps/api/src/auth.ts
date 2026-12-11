@@ -1,22 +1,24 @@
+import { PrismaAdapter } from "@auth/prisma-adapter";
 import NextAuth from "next-auth";
-import Credentials from "next-auth/providers/credentials";
-import { authenticateCredentials } from "./lib/auth-credentials";
+import GitHub from "next-auth/providers/github";
+import Google from "next-auth/providers/google";
+import { prisma } from "./lib/prisma";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  adapter: PrismaAdapter(prisma),
   trustHost: true,
   session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 30 },
-  providers: [
-    Credentials({
-      credentials: {
-        email: { label: "Email address", type: "email" },
-        password: { label: "Password", type: "password" },
-      },
-      async authorize(credentials, request) {
-        const result = await authenticateCredentials(credentials, request);
-        return result.user;
-      },
-    }),
-  ],
+  providers: [Google, GitHub],
+  events: {
+    async createUser({ user }) {
+      if (!user.id) return;
+      await prisma.userSettings.upsert({
+        where: { userId: user.id },
+        create: { userId: user.id },
+        update: {},
+      });
+    },
+  },
   callbacks: {
     async jwt({ token, user }) {
       if (user) token.sub = user.id;
