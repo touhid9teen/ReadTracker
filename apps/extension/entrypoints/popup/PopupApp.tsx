@@ -16,7 +16,6 @@ import {
   createStopwatchController,
 } from "../../services/timer-controllers";
 import { formatCompactDuration } from "../../services/timer-format";
-import { ui } from "../../components/ui";
 
 type Section = "timer" | "pomodoro" | "stopwatch" | "statistics" | "history" | "settings";
 
@@ -47,13 +46,13 @@ export function PopupApp() {
     todayReadingSeconds > 0 ? formatCompactDuration(todayReadingSeconds) : "No sessions yet";
 
   return (
-    <main className={ui.shell}>
-      <header className={ui.header}>
+    <main className="min-h-[600px] max-h-[600px] w-[400px] overflow-y-auto px-[18px] pb-[15px] pt-5 [scrollbar-color:rgba(130,143,180,0.35)_transparent] [scrollbar-width:thin] [background:radial-gradient(ellipse_at_0%_48%,rgba(61,87,161,0.07),transparent_38%),linear-gradient(160deg,rgba(15,19,35,0.98),rgba(9,12,23,0.99))]">
+      <header className="mb-[19px] flex min-h-10 items-center justify-between">
         <Brand />
         <button
           aria-label="Open settings"
           aria-current={section === "settings" ? "page" : undefined}
-          className={ui.iconButton}
+          className="grid size-[34px] cursor-pointer place-items-center rounded-[11px] border border-transparent bg-transparent p-0 text-[#8990a7] transition-colors duration-150 hover:border-[rgba(152,129,246,0.2)] hover:bg-[rgba(123,97,226,0.13)] hover:text-[#c8b9ff] aria-[current=page]:border-[rgba(152,129,246,0.2)] aria-[current=page]:bg-[rgba(123,97,226,0.13)] aria-[current=page]:text-[#c8b9ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] [&_svg]:size-[18px]"
           onClick={() => setSection("settings")}
           type="button"
         >
@@ -61,7 +60,7 @@ export function PopupApp() {
         </button>
       </header>
 
-      <nav aria-label="Reading tools" className={`${ui.nav} ${ui.navPrimary}`}>
+      <nav aria-label="Reading tools" className="flex items-center gap-[5px] rounded-[14px] border border-[rgba(130,143,180,0.1)] bg-[rgba(20,25,44,0.78)] p-1 mb-2">
         {timerSections.map((item) => (
           <NavigationButton
             active={section === item.id}
@@ -73,7 +72,7 @@ export function PopupApp() {
         ))}
       </nav>
 
-      <nav aria-label="Library and preferences" className={`${ui.nav} ${ui.navSecondary}`}>
+      <nav aria-label="Library and preferences" className="flex items-center gap-[5px] rounded-[14px] border border-[rgba(130,143,180,0.1)] bg-[rgba(15,19,34,0.62)] p-1 mb-5">
         {librarySections.map((item) => (
           <NavigationButton
             active={section === item.id}
@@ -85,7 +84,7 @@ export function PopupApp() {
         ))}
       </nav>
 
-      <section className={ui.viewContainer}>
+      <section className="min-h-[443px]">
         {section === "timer" && <TimerView timer={countdown} todayReadingLabel={todayReadingLabel} />}
         {section === "pomodoro" && <PomodoroView pomodoro={pomodoro} />}
         {section === "stopwatch" && <StopwatchView stopwatch={stopwatch} />}
@@ -94,9 +93,9 @@ export function PopupApp() {
         {section === "settings" && <SettingsView pomodoro={pomodoro} />}
       </section>
 
-      <footer className={ui.footer}>
+      <footer className="flex justify-between px-0.5 pt-3 text-[9px] text-[#646d87]">
         <span>Read more. Worry less.</span>
-        <span className={ui.version}>0.1.0</span>
+        <span className="text-[#525b75] [font-variant-numeric:tabular-nums]">0.1.0</span>
       </footer>
     </main>
   );
@@ -116,7 +115,7 @@ function NavigationButton({
   return (
     <button
       aria-current={active ? "page" : undefined}
-      className={`${ui.navButton} ${active ? ui.navButtonActive : ""}`}
+      className={`flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-transparent px-[7px] text-[11px] font-medium text-[#929ab4] transition-colors duration-150 hover:bg-[rgba(255,255,255,0.035)] hover:text-[#d7d8e6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] [&_svg]:size-[15px] [&_svg]:shrink-0 ${active ? "!border-[rgba(154,130,255,0.2)] !bg-[linear-gradient(120deg,rgba(117,89,231,0.24),rgba(77,103,193,0.12))] !text-[#d8ceff] shadow-[0_3px_12px_rgba(4,5,12,0.18)]" : ""}`}
       onClick={onClick}
       type="button"
     >

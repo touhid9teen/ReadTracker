@@ -7,7 +7,6 @@ import type {
 } from "../services/timer-controllers";
 import type { StoredReadingSession } from "../services/timer-state";
 import { formatClock, formatCompactDuration } from "../services/timer-format";
-import { ui } from "../components/ui";
 
 const DURATION_PRESETS = [10, 15, 20, 25, 30, 45, 60, 90, 120];
 
@@ -32,19 +31,19 @@ export function TimerView({
   return (
     <>
       <ViewHeading eyebrow="FOCUS MODE" title="Reading timer" />
-      <section aria-label="Reading timer" className={`${ui.card} ${ui.timerCard}`}>
-        <div className={ui.orbit} style={orbitStyle}>
-          <div className={ui.orbitInner}>
-            <span className={ui.bookIcon}><Icon name="book" /></span>
-            <strong className={ui.timerDigits}>{formatClock(timer.remainingSeconds)}</strong>
-            <span className={ui.caption}>{statusLabel}</span>
+      <section aria-label="Reading timer" className="border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] shadow-[0_12px_30px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.025)] flex min-h-[315px] flex-col items-center justify-center rounded-[20px] px-[18px] pb-[15px] pt-[18px]">
+        <div className="mb-[14px] grid size-[218px] place-items-center rounded-full border border-[rgba(142,129,247,0.42)] shadow-[0_0_38px_rgba(103,80,218,0.12),inset_0_0_20px_rgba(10,13,25,0.35)] [background:radial-gradient(circle,rgba(111,92,223,0.12)_0_56%,transparent_56.5%),conic-gradient(from_-90deg,#7b65f0_0_var(--timer-progress,0%),#37436b_var(--timer-progress,0%)_100%)]" style={orbitStyle}>
+          <div className="flex size-[194px] flex-col items-center justify-center rounded-full border border-[rgba(141,153,194,0.1)] [background:radial-gradient(circle_at_50%_36%,#161b30,#111525_72%)]">
+            <span className="mb-1 grid size-[34px] place-items-center text-[#a88eff] [&_svg]:size-[25px]"><Icon name="book" /></span>
+            <strong className="text-[39px] font-semibold tracking-[-0.06em] text-[#fbfaff] [font-variant-numeric:tabular-nums]">{formatClock(timer.remainingSeconds)}</strong>
+            <span className="text-[11px] text-[#9aa2bc]">{statusLabel}</span>
           </div>
         </div>
-        <label className={ui.durationPicker}>
+        <label className="mb-[10px] flex w-full items-center justify-between text-[10px] text-[#8f98b1]">
           <span>Session length</span>
           <select
             aria-label="Reading session length"
-            className={ui.select}
+            className="min-w-[112px] rounded-[9px] border border-[rgba(144,130,221,0.25)] bg-[#191d32] px-[9px] py-1.5 text-[10px] text-[#d8d5f1] disabled:text-[#747c96]"
             disabled={!timer.ready || timer.status === "running" || timer.status === "paused"}
             onChange={(event) => timer.setDurationMinutes(Number(event.target.value))}
             value={timer.durationMinutes}
@@ -54,9 +53,9 @@ export function TimerView({
             ))}
           </select>
         </label>
-        <div className={ui.controls}>
+        <div className="flex w-full gap-2">
           <button
-            className={`${ui.primaryButton} !w-auto flex-1`}
+            className="inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center rounded-xl border border-[rgba(188,172,255,0.17)] bg-[linear-gradient(105deg,#684ce3,#566fe7)] text-xs font-semibold text-[#f5f2ff] shadow-[0_8px_20px_rgba(95,76,221,0.2)] transition-opacity disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] !w-auto flex-1"
             disabled={!timer.ready || timer.isBlocked}
             onClick={timer.status === "running" ? timer.pause : timer.start}
             type="button"
@@ -70,7 +69,7 @@ export function TimerView({
                   : "Start reading"}
           </button>
           <button
-            className={`${ui.secondaryButton} !w-[78px]`}
+            className="inline-flex min-h-[38px] w-[98px] cursor-pointer items-center justify-center rounded-xl border border-[rgba(137,149,183,0.16)] bg-[rgba(44,51,76,0.8)] text-xs font-semibold text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] !w-[78px]"
             disabled={!timer.ready || timer.status === "idle"}
             onClick={timer.status === "running" ? timer.stop : timer.reset}
             type="button"
@@ -78,7 +77,7 @@ export function TimerView({
             {timer.status === "running" ? "End" : "Reset"}
           </button>
         </div>
-        <p className={ui.muted}>
+        <p className="mt-[9px] text-center text-[10px] text-[#707994]">
           {timer.isBlocked
             ? "Another timer is active. End it before starting this one."
             : "Your timer keeps running when the popup closes."}
@@ -104,17 +103,17 @@ export function PomodoroView({ pomodoro }: { pomodoro: PomodoroController }) {
   return (
     <>
       <ViewHeading eyebrow="FOCUS IN SPRINTS" title="Pomodoro" />
-      <section className={`${ui.focusCard} ${ui.pomodoroCard}`}>
-        <div className={ui.tomato}><Icon name="tomato" /></div>
-        <span className={`${ui.phaseBadge} ${pomodoro.phase === "shortBreak" ? ui.phaseBadgeShort : ""} ${pomodoro.phase === "longBreak" ? ui.phaseBadgeLong : ""}`}>{phaseLabel}</span>
-        <strong className={`${ui.focusTime} ${ui.focusTimeCompact}`}>{formatClock(pomodoro.remainingSeconds)}</strong>
-        <div aria-label={`Focus sessions completed: ${completedInCycle} of 4`} className={ui.cycle}>
+      <section className="flex min-h-0 flex-col items-center justify-center rounded-[20px] border border-[rgba(136,147,183,0.13)] px-4 pb-[13px] pt-[15px] shadow-[0_12px_30px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.025)] [background:radial-gradient(ellipse_at_50%_16%,rgba(91,113,192,0.15),transparent_42%),linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))]">
+        <div className="mb-[10px] grid size-[70px] place-items-center rounded-3xl text-[#ff747b] [background:radial-gradient(circle,rgba(251,102,123,0.18),rgba(251,102,123,0.015)_70%)] [&_svg]:size-12 [&_svg]:[stroke-width:1.5]"><Icon name="tomato" /></div>
+        <span className={`rounded-full border border-[rgba(154,130,255,0.2)] bg-[rgba(112,83,223,0.13)] px-[9px] py-1 text-[9px] font-medium text-[#d7ceff] ${pomodoro.phase === "shortBreak" ? "!border-[rgba(87,197,151,0.2)] !bg-[rgba(65,171,125,0.1)] !text-[#9fe0c2]" : ""} ${pomodoro.phase === "longBreak" ? "!border-[rgba(84,171,222,0.2)] !bg-[rgba(61,145,194,0.1)] !text-[#9fd5f4]" : ""}`}>{phaseLabel}</span>
+        <strong className="mt-[3px] mb-1 text-[38px] font-semibold tracking-[-0.055em] text-[#f4f2ff] [font-variant-numeric:tabular-nums]">{formatClock(pomodoro.remainingSeconds)}</strong>
+        <div aria-label={`Focus sessions completed: ${completedInCycle} of 4`} className="mb-3 flex items-center gap-[5px]">
           {[0, 1, 2, 3].map((index) => (
-            <span className={`${ui.cycleDot} ${index < completedInCycle ? ui.cycleDotComplete : ""}`} key={index} />
+            <span className={`size-[7px] rounded-full border border-[rgba(153,139,210,0.35)] bg-[rgba(102,91,141,0.25)] ${index < completedInCycle ? "!border-[#9d83ff] !bg-[#9277f2] shadow-[0_0_8px_rgba(149,119,242,0.4)]" : ""}`} key={index} />
           ))}
-          <span className={ui.cycleLabel}>{completedInCycle} of 4 focus sessions</span>
+          <span className="ml-[3px] text-[8px] text-[#838ca6]">{completedInCycle} of 4 focus sessions</span>
         </div>
-        <div className={ui.durationSettings}>
+        <div className="mb-3 grid w-full grid-cols-3 gap-[7px]">
           <DurationInput
             disabled={!pomodoro.ready || pomodoro.status !== "idle"}
             label="Focus"
@@ -137,9 +136,9 @@ export function PomodoroView({ pomodoro }: { pomodoro: PomodoroController }) {
             value={pomodoro.longBreakMinutes}
           />
         </div>
-        <div className={`${ui.controls} ${ui.pomodoroControls}`}>
+        <div className="flex w-full gap-2 max-w-[280px]">
           <button
-            className={`${ui.primaryButton} !w-auto flex-1`}
+            className="inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center rounded-xl border border-[rgba(188,172,255,0.17)] bg-[linear-gradient(105deg,#684ce3,#566fe7)] text-xs font-semibold text-[#f5f2ff] shadow-[0_8px_20px_rgba(95,76,221,0.2)] transition-opacity disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] !w-auto flex-1"
             disabled={!pomodoro.ready || pomodoro.isBlocked}
             onClick={pomodoro.status === "running" ? pomodoro.pause : pomodoro.start}
             type="button"
@@ -151,7 +150,7 @@ export function PomodoroView({ pomodoro }: { pomodoro: PomodoroController }) {
                 : "Start focus"}
           </button>
           <button
-            className={`${ui.secondaryButton} !w-[66px]`}
+            className="inline-flex min-h-[38px] w-[98px] cursor-pointer items-center justify-center rounded-xl border border-[rgba(137,149,183,0.16)] bg-[rgba(44,51,76,0.8)] text-xs font-semibold text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] !w-[66px]"
             disabled={!pomodoro.ready || pomodoro.status === "idle"}
             onClick={pomodoro.stop}
             type="button"
@@ -159,7 +158,7 @@ export function PomodoroView({ pomodoro }: { pomodoro: PomodoroController }) {
             End
           </button>
         </div>
-        <p className={`${ui.muted} ${ui.pomodoroNote}`}>
+        <p className="mt-[7px] text-center text-[10px] text-[#707994]">
           {pomodoro.isBlocked
             ? "Another timer is active. End it before starting Pomodoro."
             : pomodoro.status === "running"
@@ -184,15 +183,15 @@ export function StopwatchView({ stopwatch }: { stopwatch: StopwatchController })
   return (
     <>
       <ViewHeading eyebrow="OPEN-ENDED SESSION" title="Stopwatch" />
-      <section className={ui.stopwatchCard}>
-        <div className={ui.stopwatchFace}>
-          <span className={ui.stopwatchIcon}><Icon name="stopwatch" /></span>
-          <strong className={ui.stopwatchDigits}>{formatClock(elapsedSeconds, true)}</strong>
-          <span className={`${ui.caption} ${ui.stopwatchCaption}`}>{statusLabel.toUpperCase()}</span>
+      <section className="rounded-[20px] border border-[rgba(136,147,183,0.13)] px-5 pb-[15px] pt-5 shadow-[0_12px_30px_rgba(0,0,0,0.12)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))]">
+        <div className="flex flex-col items-center py-[15px] pb-5">
+          <span className="mb-[10px] grid size-[42px] place-items-center rounded-[15px] bg-[rgba(125,98,234,0.12)] text-[#a894ff] [&_svg]:size-[23px]"><Icon name="stopwatch" /></span>
+          <strong className="text-[37px] font-semibold tracking-[-0.055em] text-[#f6f5ff] [font-variant-numeric:tabular-nums]">{formatClock(elapsedSeconds, true)}</strong>
+          <span className="text-[11px] text-[#9aa2bc] mt-[3px] text-[9px] tracking-[0.12em]">{statusLabel.toUpperCase()}</span>
         </div>
-        <div className={ui.buttonRow}>
+        <div className="flex items-center justify-center gap-[9px]">
           <button
-            className={`${ui.primaryButton} !w-auto flex-1`}
+            className="inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center rounded-xl border border-[rgba(188,172,255,0.17)] bg-[linear-gradient(105deg,#684ce3,#566fe7)] text-xs font-semibold text-[#f5f2ff] shadow-[0_8px_20px_rgba(95,76,221,0.2)] transition-opacity disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] !w-auto flex-1"
             disabled={!stopwatch.ready || stopwatch.isBlocked}
             onClick={stopwatch.status === "running" ? stopwatch.pause : stopwatch.start}
             type="button"
@@ -206,33 +205,33 @@ export function StopwatchView({ stopwatch }: { stopwatch: StopwatchController })
                   : "Start"}
           </button>
           {(stopwatch.status === "running" || stopwatch.status === "paused") && (
-            <button className={ui.secondaryButton} onClick={stopwatch.addLap} type="button">Lap</button>
+            <button className="inline-flex min-h-[38px] w-[98px] cursor-pointer items-center justify-center rounded-xl border border-[rgba(137,149,183,0.16)] bg-[rgba(44,51,76,0.8)] text-xs font-semibold text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]" onClick={stopwatch.addLap} type="button">Lap</button>
           )}
           {stopwatch.status === "running" && (
-            <button className={ui.stopButton} onClick={stopwatch.stop} type="button">Stop</button>
+            <button className="min-h-[38px] cursor-pointer rounded-xl border border-[rgba(220,118,149,0.16)] bg-[rgba(108,46,68,0.16)] px-[11px] text-[11px] font-medium text-[#e5a2b3] hover:bg-[rgba(140,56,83,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]" onClick={stopwatch.stop} type="button">Stop</button>
           )}
           {stopwatch.status === "paused" && (
-            <button className={ui.stopButton} onClick={stopwatch.stop} type="button">Stop</button>
+            <button className="min-h-[38px] cursor-pointer rounded-xl border border-[rgba(220,118,149,0.16)] bg-[rgba(108,46,68,0.16)] px-[11px] text-[11px] font-medium text-[#e5a2b3] hover:bg-[rgba(140,56,83,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]" onClick={stopwatch.stop} type="button">Stop</button>
           )}
           {stopwatch.status === "stopped" && (
-            <button className={ui.secondaryButton} onClick={stopwatch.reset} type="button">Reset</button>
+            <button className="inline-flex min-h-[38px] w-[98px] cursor-pointer items-center justify-center rounded-xl border border-[rgba(137,149,183,0.16)] bg-[rgba(44,51,76,0.8)] text-xs font-semibold text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]" onClick={stopwatch.reset} type="button">Reset</button>
           )}
         </div>
-        <p className={ui.muted}>
+        <p className="mt-[9px] text-center text-[10px] text-[#707994]">
           {stopwatch.isBlocked
             ? "Another timer is active. End it before starting the stopwatch."
             : "Your stopwatch and laps are saved when the popup closes."}
         </p>
       </section>
-      <section className={`${ui.card} ${ui.contentCard} ${ui.lapCard}`}>
-        <div className={ui.cardTitle}>
+      <section className="border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] shadow-[0_12px_30px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.025)] rounded-[17px] p-[15px] mt-3">
+        <div className="flex min-h-[21px] items-center justify-between [&_h3]:m-0 [&_h3]:text-xs [&_h3]:font-medium [&_h3]:text-[#e8eaf5]">
           <h3>Lap times</h3>
-          <span className={ui.quiet}>{stopwatch.laps.length} {stopwatch.laps.length === 1 ? "lap" : "laps"}</span>
+          <span className="text-[9px] text-[#78819d]">{stopwatch.laps.length} {stopwatch.laps.length === 1 ? "lap" : "laps"}</span>
         </div>
         {stopwatch.laps.length === 0 ? (
-          <p className={ui.lapEmpty}>Your laps will appear here.</p>
+          <p className="mt-[13px] border-t border-[rgba(129,142,178,0.1)] py-[13px] pb-[3px] text-center text-[10px] text-[#7f88a2]">Your laps will appear here.</p>
         ) : (
-          <ol className={ui.lapList}>
+          <ol className="mt-3 list-none p-0 [&_li]:grid [&_li]:grid-cols-3 [&_li]:gap-2 [&_li]:border-t [&_li]:border-[rgba(129,142,178,0.1)] [&_li]:px-px [&_li]:py-[9px] [&_li]:text-[10px] [&_li]:text-[#d3d7e7] [&_li]:[font-variant-numeric:tabular-nums] [&_li_span:nth-child(2)]:text-center">
             {stopwatch.laps.map((lap, index) => (
               <li key={`${lap.totalMs}-${index}`}>
                 <span>Lap {index + 1}</span>
@@ -251,23 +250,23 @@ export function StatisticsView() {
   return (
     <>
       <ViewHeading eyebrow="YOUR READING RHYTHM" title="Statistics" />
-      <div className={ui.rangeRow} aria-label="Statistics range">
-        <span className={`${ui.rangeChip} ${ui.rangeChipActive}`}>7 days</span>
-        <span className={ui.rangeChip}>30 days</span>
-        <span className={ui.rangeChip}>90 days</span>
+      <div className="mb-3 flex justify-center gap-[7px]" aria-label="Statistics range">
+        <span className="rounded-full border border-[rgba(130,144,181,0.15)] bg-[rgba(12,16,29,0.42)] px-[13px] py-1.5 text-[10px] text-[#aeb5cc] border-[rgba(153,130,255,0.4)] bg-[rgba(112,83,223,0.19)] text-[#ded6ff]">7 days</span>
+        <span className="rounded-full border border-[rgba(130,144,181,0.15)] bg-[rgba(12,16,29,0.42)] px-[13px] py-1.5 text-[10px] text-[#aeb5cc]">30 days</span>
+        <span className="rounded-full border border-[rgba(130,144,181,0.15)] bg-[rgba(12,16,29,0.42)] px-[13px] py-1.5 text-[10px] text-[#aeb5cc]">90 days</span>
       </div>
-      <div className={ui.statsGrid}>
+      <div className="mb-[11px] grid grid-cols-2 gap-[9px]">
         <MetricCard icon="timer" label="Reading time" value="—" />
         <MetricCard icon="book" label="Sessions" value="0" />
         <MetricCard icon="target" label="Current streak" value="—" />
         <MetricCard icon="chart" label="Daily goal" value="Not set" />
       </div>
-      <section className={`${ui.card} ${ui.contentCard} ${ui.chart}`}>
-        <div className={ui.cardTitle}><h3>Reading activity</h3><span className={ui.quiet}>This week</span></div>
-        <div className={ui.emptyChart} aria-hidden="true">
+      <section className="border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] shadow-[0_12px_30px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.025)] rounded-[17px] p-[15px] pb-3">
+        <div className="flex min-h-[21px] items-center justify-between [&_h3]:m-0 [&_h3]:text-xs [&_h3]:font-medium [&_h3]:text-[#e8eaf5]"><h3>Reading activity</h3><span className="text-[9px] text-[#78819d]">This week</span></div>
+        <div className="my-[13px] mx-0.5 flex h-[94px] justify-around gap-[7px] border-b border-[rgba(139,151,186,0.14)] [background:repeating-linear-gradient(to_bottom,transparent_0,transparent_30px,rgba(129,143,179,0.08)_31px,transparent_32px)]" aria-hidden="true">
           {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => (
-            <div className={ui.chartDay} key={`${day}-${index}`}>
-              <span className={ui.chartTrack} />
+            <div className="flex flex-1 flex-col items-center justify-end gap-[6px] text-[8px] text-[#7f88a1]" key={`${day}-${index}`}>
+              <span className="h-[5px] w-[13px] rounded-t-lg rounded-b-[1px] bg-[rgba(124,98,230,0.32)]" />
               <span>{day}</span>
             </div>
           ))}
@@ -282,19 +281,19 @@ export function HistoryView({ sessions }: { sessions: StoredReadingSession[] }) 
   return (
     <>
       <ViewHeading eyebrow="YOUR READING LOG" title="History" />
-      <section className={`${ui.card} ${ui.contentCard} ${ui.historyCard}`}>
-        <div className={ui.cardTitle}>
+      <section className="border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] shadow-[0_12px_30px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.025)] rounded-[17px] p-[15px] min-h-[325px]">
+        <div className="flex min-h-[21px] items-center justify-between [&_h3]:m-0 [&_h3]:text-xs [&_h3]:font-medium [&_h3]:text-[#e8eaf5]">
           <h3>Recent sessions</h3>
-          <span className={ui.quiet}>{sessions.length} {sessions.length === 1 ? "entry" : "entries"}</span>
+          <span className="text-[9px] text-[#78819d]">{sessions.length} {sessions.length === 1 ? "entry" : "entries"}</span>
         </div>
         {sessions.length === 0 ? (
-          <div className={ui.emptyState}>
-            <span className={ui.emptyIcon}><Icon name="history" /></span>
-            <h3 className={ui.emptyTitle}>No reading sessions yet</h3>
-            <p className={ui.emptyText}>Your completed timer, Pomodoro, and stopwatch sessions will show up here.</p>
+          <div className="flex flex-col items-center justify-center px-5 pb-[45px] pt-14 text-center">
+            <span className="mb-[13px] grid size-12 place-items-center rounded-2xl border border-[rgba(149,127,245,0.2)] bg-[rgba(126,100,230,0.12)] text-[#a694ff] [&_svg]:size-[23px]"><Icon name="history" /></span>
+            <h3 className="mb-[7px] mt-0 text-xs font-medium text-[#e1e4f2]">No reading sessions yet</h3>
+            <p className="m-0 max-w-[230px] text-[10px] leading-[1.55] text-[#828ba6]">Your completed timer, Pomodoro, and stopwatch sessions will show up here.</p>
           </div>
         ) : (
-          <ol className={ui.historyList}>
+          <ol className="mt-3 list-none p-0 [&_li]:flex [&_li]:min-h-[62px] [&_li]:items-center [&_li]:gap-[10px] [&_li]:border-t [&_li]:border-[rgba(132,143,176,0.1)] [&_li]:px-0.5 [&_li]:py-[9px]">
             {sessions.map((session) => {
               const modeLabel =
                 session.mode === "timer"
@@ -308,12 +307,12 @@ export function HistoryView({ sessions }: { sessions: StoredReadingSession[] }) 
 
               return (
                 <li key={session.id}>
-                  <span className={ui.historyIcon}><Icon name={modeIcon} /></span>
-                  <span className={ui.historyCopy}>
+                  <span className="grid size-[34px] shrink-0 place-items-center rounded-[11px] bg-[rgba(130,105,239,0.12)] text-[#a891ff] [&_svg]:size-[18px]"><Icon name={modeIcon} /></span>
+                  <span className="grid min-w-0 gap-1 [&_strong]:overflow-hidden [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-[10px] [&_strong]:font-medium [&_strong]:text-[#dce0ef] [&>span]:text-[9px] [&>span]:text-[#8992ac]">
                     <strong>{modeLabel}</strong>
                     <span>{formatCompactDuration(session.durationSeconds)}</span>
                   </span>
-                  <time className={ui.historyTime} dateTime={endedAt.toISOString()}>
+                  <time className="ml-auto whitespace-nowrap text-right text-[8px] text-[#8b94ad]" dateTime={endedAt.toISOString()}>
                     {endedAt.toLocaleString(undefined, {
                       month: "short",
                       day: "numeric",
@@ -335,7 +334,7 @@ export function SettingsView({ pomodoro }: { pomodoro: PomodoroController }) {
   return (
     <>
       <ViewHeading eyebrow="MAKE IT YOURS" title="Settings" />
-      <section className={ui.settingsCard}>
+      <section className="rounded-[17px] border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] px-[13px] py-[5px] shadow-[0_12px_30px_rgba(0,0,0,0.12)]">
         <SettingRow icon="target" label="Daily reading goal" value="Not set" />
         <SettingRow icon="tomato" label="Focus duration" value={`${pomodoro.focusMinutes} min`} />
         <SettingRow icon="timer" label="Short break" value={`${pomodoro.shortBreakMinutes} min`} />
@@ -343,16 +342,16 @@ export function SettingsView({ pomodoro }: { pomodoro: PomodoroController }) {
         <SettingRow icon="bell" label="Notifications" value="Enabled" />
         <SettingRow icon="cloud" label="Cloud sync" value="Sign-in required" />
       </section>
-      <p className={ui.settingsNote}>Preferences will be editable in a later update.</p>
+      <p className="mx-[3px] mt-[11px] text-center text-[9px] text-[#707994]">Preferences will be editable in a later update.</p>
     </>
   );
 }
 
 function ViewHeading({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
-    <div className={ui.heading}>
-      <span className={ui.eyebrow}>{eyebrow}</span>
-      <h2 className={ui.title}>{title}</h2>
+    <div className="mb-[15px] ml-0.5 mt-0">
+      <span className="text-[9px] font-semibold tracking-[0.13em] text-[#777f9a]">{eyebrow}</span>
+      <h2 className="mt-[3px] text-[19px] font-semibold tracking-[-0.035em] text-[#f4f3ff]">{title}</h2>
     </div>
   );
 }
@@ -367,27 +366,27 @@ function SummaryCard({
   value: string;
 }) {
   return (
-    <section className={`${ui.card} ${ui.summary}`}>
-      <span className={ui.summaryIcon}><Icon name={icon} /></span>
-      <span className={ui.summaryCopy}><span>{label}</span><strong>{value}</strong></span>
-      <span aria-hidden="true" className={ui.summaryBars}><i /><i /><i /><i /></span>
+    <section className="border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] shadow-[0_12px_30px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.025)] mt-3 flex min-h-[68px] items-center gap-[11px] rounded-[15px] px-[13px] py-[11px]">
+      <span className="grid size-[37px] shrink-0 place-items-center rounded-xl bg-[rgba(255,177,65,0.1)] text-[#ffbf50] [&_svg]:size-5"><Icon name={icon} /></span>
+      <span className="grid gap-1 [&>span]:text-[10px] [&>span]:text-[#99a1b8] [&>strong]:text-xs [&>strong]:font-medium [&>strong]:text-[#e7e9f4]"><span>{label}</span><strong>{value}</strong></span>
+      <span aria-hidden="true" className="ml-auto flex h-[25px] items-end gap-[3px] [&_i]:w-1 [&_i]:rounded [&_i]:bg-[linear-gradient(#ac94ff,#6655d9)] [&_i:nth-child(1)]:h-[9px] [&_i:nth-child(1)]:opacity-55 [&_i:nth-child(2)]:h-4 [&_i:nth-child(2)]:opacity-70 [&_i:nth-child(3)]:h-3 [&_i:nth-child(3)]:opacity-80 [&_i:nth-child(4)]:h-[23px]"><i /><i /><i /><i /></span>
     </section>
   );
 }
 
 function TipCard({ children }: { children: string }) {
   return (
-    <aside className={ui.tip}>
-      <span className={ui.tipIcon}><Icon name="sparkle" /></span>
-      <p className={ui.tipText}>{children}</p>
+    <aside className="mt-3 flex min-h-[57px] items-center gap-2.5 rounded-[14px] border border-[rgba(136,147,183,0.13)] px-[13px] py-[10px] shadow-[0_12px_30px_rgba(0,0,0,0.12)] [background:linear-gradient(100deg,rgba(42,53,86,0.72),rgba(26,31,51,0.72))]">
+      <span className="grid size-[27px] shrink-0 place-items-center text-[#f2c668] [&_svg]:size-5"><Icon name="sparkle" /></span>
+      <p className="m-0 text-[10px] leading-[1.5] text-[#aeb6cd]">{children}</p>
     </aside>
   );
 }
 
 function MetricCard({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
-    <section className={ui.metricCard}>
-      <span className={ui.metricIcon}><Icon name={icon} /></span>
+    <section className="grid min-h-[81px] grid-cols-[26px_1fr] content-center items-center gap-x-[7px] rounded-[15px] border border-[rgba(136,147,183,0.13)] p-[11px] shadow-[0_12px_30px_rgba(0,0,0,0.12)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] [&>span:nth-child(2)]:text-[9px] [&>span:nth-child(2)]:leading-[1.3] [&>span:nth-child(2)]:text-[#9da5bd] [&>strong]:col-start-2 [&>strong]:mt-[5px] [&>strong]:text-[15px] [&>strong]:font-semibold [&>strong]:text-[#ececff]">
+      <span className="grid size-[25px] place-items-center rounded-lg bg-[rgba(130,105,239,0.12)] text-[#a995ff] [&_svg]:size-[14px]"><Icon name={icon} /></span>
       <span>{label}</span>
       <strong>{value}</strong>
     </section>
@@ -396,10 +395,10 @@ function MetricCard({ icon, label, value }: { icon: IconName; label: string; val
 
 function SettingRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
-    <div className={ui.settingRow}>
-      <span className={ui.settingIcon}><Icon name={icon} /></span>
-      <span className={ui.settingLabel}>{label}</span>
-      <span className={ui.settingValue}>{value}</span>
+    <div className="flex min-h-[52px] items-center gap-[10px] border-b border-[rgba(132,143,176,0.1)] last:border-b-0">
+      <span className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-[rgba(130,105,239,0.11)] text-[#a995ff] [&_svg]:size-[15px]"><Icon name={icon} /></span>
+      <span className="min-w-0 text-[10px] text-[#d5d8e6]">{label}</span>
+      <span className="ml-auto text-right text-[9px] text-[#8f98b1]">{value}</span>
     </div>
   );
 }
@@ -435,9 +434,9 @@ function DurationInput({
   }
 
   return (
-    <label className={ui.durationField}>
+    <label className="grid gap-[5px] text-[8px] text-[#8790aa]">
       <span>{label}</span>
-      <div className={ui.durationInputWrap}>
+      <div className="flex h-[30px] items-center gap-1 rounded-[9px] border border-[rgba(135,146,181,0.17)] bg-[rgba(11,15,28,0.42)] px-[7px] [&_input]:min-w-0 [&_input]:w-full [&_input]:bg-transparent [&_input]:p-0 [&_input]:text-[10px] [&_input]:text-[#e3e2f3] [&_input]:[font-variant-numeric:tabular-nums] [&_input:disabled]:text-[#737b95] [&_input::-webkit-inner-spin-button]:appearance-none [&_input::-webkit-outer-spin-button]:appearance-none [&>span]:text-[8px] [&>span]:text-[#68718c]">
         <input
           disabled={disabled}
           max={max}
