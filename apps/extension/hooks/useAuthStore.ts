@@ -4,6 +4,7 @@ import {
   getCurrentUser,
   readAuthToken,
   signInWithOAuth,
+  type AuthProvider,
   type AuthUser,
 } from "../services/auth-client";
 import { loadUserSettings } from "../services/user-settings";
@@ -11,7 +12,7 @@ import { loadUserSettings } from "../services/user-settings";
 export interface AuthStore {
   user: AuthUser | null;
   ready: boolean;
-  signIn: () => Promise<void>;
+  signIn: (provider?: AuthProvider) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -43,8 +44,8 @@ export function useAuthStore(): AuthStore {
     };
   }, []);
 
-  const signIn = useCallback(async () => {
-    const signedInUser = await signInWithOAuth();
+  const signIn = useCallback(async (provider?: AuthProvider) => {
+    const signedInUser = await signInWithOAuth(provider);
     const token = await readAuthToken();
     await loadUserSettings(token, signedInUser.id).catch(() => undefined);
     setUser(signedInUser);

@@ -3,6 +3,8 @@ import { API_BASE_URL } from "./api-base-url";
 
 export const AUTH_TOKEN_STORAGE_KEY = "readtrack.auth-token";
 
+export type AuthProvider = "google" | "github";
+
 export interface AuthUser {
   id: string;
   name: string | null;
@@ -28,11 +30,16 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function signInWithOAuth() {
+export async function signInWithOAuth(provider?: AuthProvider) {
   const redirectUri = browser.identity.getRedirectURL();
-  const completeUrl = new URL("/api/auth/extension/complete", API_BASE_URL);
-  const signInUrl = new URL("/api/auth/signin", API_BASE_URL);
-  signInUrl.searchParams.set("callbackUrl", completeUrl.toString());
+  const signInUrl = provider
+    ? new URL("/api/auth/extension/signin", API_BASE_URL)
+    : new URL("/api/auth/signin", API_BASE_URL);
+  if (provider) {
+    signInUrl.searchParams.set("provider", provider);
+  } else {
+    signInUrl.searchParams.set("callbackUrl", new URL("/api/auth/extension/complete", API_BASE_URL).toString());
+  }
 
   let callbackUrl: string | undefined;
   try {

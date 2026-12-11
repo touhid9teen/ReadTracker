@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AnalyticsRange } from "@readtrack/shared";
 import { Icon, type IconName } from "../components/Icon";
 import {
@@ -16,7 +16,37 @@ import type {
 import type { StoredReadingSession } from "../services/timer-state";
 import { formatClock, formatCompactDuration } from "../services/timer-format";
 
-const DURATION_PRESETS = [10, 15, 20, 25, 30, 45, 60, 90, 120];
+const TIMER_QUICK_PRESETS = [15, 25, 45, 60];
+
+function clampMinutes(raw: string, fallback: number) {
+  return Math.max(1, Math.min(120, Math.round(Number(raw) || fallback)));
+}
+
+function useDismissiblePopover(open: boolean, onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    function handlePointerDown(event: MouseEvent) {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        onCloseRef.current();
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") onCloseRef.current();
+    }
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  return ref;
+}
 
 export function TimerCard({
   onRemove: _onRemove,
@@ -25,6 +55,10 @@ export function TimerCard({
   onRemove: () => void;
   timer: CountdownController;
 }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [durationInput, setDurationInput] = useState(String(timer.durationMinutes));
+  const settingsRef = useDismissiblePopover(settingsOpen, () => setSettingsOpen(false));
+
   const totalSeconds = Math.max(1, timer.durationMinutes * 60);
   const progress = Math.max(0, Math.min(1, 1 - timer.remainingSeconds / totalSeconds));
   const isActive = timer.status === "running" || timer.status === "paused";
@@ -36,18 +70,35 @@ export function TimerCard({
     stopped: "Session ended",
   }[timer.status];
 
+  useEffect(() => {
+    if (!settingsOpen) setDurationInput(String(timer.durationMinutes));
+  }, [timer.durationMinutes, settingsOpen]);
+
+  function applySettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!timer.ready || isActive) return;
+    const parsed = clampMinutes(durationInput, timer.durationMinutes);
+    timer.setDurationMinutes(parsed);
+    setDurationInput(String(parsed));
+    setSettingsOpen(false);
+  }
+
   return (
-    <section className="relative overflow-hidden rounded-[18px] border border-[rgba(148,136,245,0.22)] bg-[#14143e] px-3.5 py-3 shadow-[0_14px_34px_rgba(6,8,24,0.34),inset_0_1px_0_rgba(255,255,255,0.06)]">
-      <TimerBookBackground />
+    <section className={`relative rounded-[18px] border border-[rgba(148,136,245,0.22)] bg-[#14143e] px-3.5 py-3 shadow-[0_14px_34px_rgba(6,8,24,0.34),inset_0_1px_0_rgba(255,255,255,0.06)] ${settingsOpen ? "z-20" : ""}`}>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[18px]">
+        <TimerBookBackground />
+      </div>
       <div className="relative flex items-center gap-2.5">
         <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[rgba(130,105,239,0.15)] text-[#a995ff] [&_svg]:size-4">
           <Icon name="timer" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[11.5px] font-semibold leading-tight text-[#e8eaf5]">Reading Timer</span>
-          <span className="block text-[8.5px] leading-tight text-[#8992ac]">Track your reading time</span>
+          <span className="block text-[12px] font-semibold leading-tight text-[#f5f6ff]">Reading Timer</span>
+          <span className="mt-0.5 block text-[9.5px] leading-snug text-[#cfd6f6] drop-shadow-[0_1px_2px_rgba(6,8,24,0.55)]">Track your reading time · {timer.durationMinutes} min</span>
         </span>
-        <span className="text-[9px] text-[#9aa3c4]">{statusLabel}</span>
+        <span className="shrink-0 rounded-full border border-[rgba(167,139,250,0.3)] bg-[rgba(16,18,52,0.74)] px-2.5 py-0.5 text-[9px] font-medium text-[#e4dfff]">
+          {statusLabel}
+        </span>
       </div>
       <div className="relative mt-2 flex items-end justify-between gap-3">
         <div className="min-w-0">
@@ -62,36 +113,96 @@ export function TimerCard({
           </span>
         </div>
       </div>
-      <div className="relative mt-2.5 flex items-center gap-2">
+      <div className="relative mt-2.5 flex items-center gap-1.5">
         <button
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full bg-[linear-gradient(105deg,#684ce3,#566fe7)] px-3.5 text-[10.5px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.25)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full bg-[linear-gradient(105deg,#684ce3,#566fe7)] px-2.5 text-[10px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.25)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
           disabled={!timer.ready}
           onClick={timer.status === "running" ? timer.pause : timer.start}
           type="button"
         >
-          <svg viewBox="0 0 24 24" className="size-3 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-          {timer.status === "running" ? "Pause" : timer.status === "paused" ? "Resume" : timer.status === "finished" ? "Start again" : "Start"}
+          <svg viewBox="0 0 24 24" className="size-2.5 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          {timer.status === "running" ? "Pause" : timer.status === "paused" ? "Resume" : timer.status === "finished" ? "Again" : "Start"}
         </button>
         <button
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(137,149,183,0.2)] bg-[rgba(44,51,76,0.6)] px-3.5 text-[10.5px] font-medium text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full border border-[rgba(137,149,183,0.2)] bg-[rgba(44,51,76,0.6)] px-2.5 text-[10px] font-medium text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
           disabled={!timer.ready || timer.status === "idle"}
           onClick={isActive ? timer.stop : timer.reset}
           type="button"
         >
-          <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6" /></svg>
+          <svg viewBox="0 0 24 24" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6" /></svg>
           Reset
         </button>
-        <select
-          aria-label="Reading session length"
-          className="ml-auto h-7 rounded-full border border-[rgba(144,130,221,0.22)] bg-[#191d32] px-2 text-[9.5px] text-[#d8d5f1] disabled:opacity-50"
-          disabled={!timer.ready || isActive}
-          onChange={(event) => timer.setDurationMinutes(Number(event.target.value))}
-          value={timer.durationMinutes}
-        >
-          {DURATION_PRESETS.map((minutes) => (
-            <option key={minutes} value={minutes}>{minutes} min</option>
-          ))}
-        </select>
+        <div className="relative" ref={settingsRef}>
+          <button
+            aria-expanded={settingsOpen}
+            aria-haspopup="dialog"
+            aria-label="Reading timer settings"
+            className={`inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full border px-2 text-[10px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] [&_svg]:size-3 ${
+              settingsOpen
+                ? "border-[rgba(167,139,250,0.55)] bg-[rgba(112,83,223,0.34)] text-white"
+                : "border-[rgba(148,136,245,0.28)] bg-[rgba(22,24,62,0.72)] text-[#e3defa] hover:border-[rgba(167,139,250,0.48)] hover:text-white"
+            }`}
+            onClick={() => setSettingsOpen((open) => !open)}
+            type="button"
+          >
+            <Icon name="settings" />
+            <span>Setting</span>
+          </button>
+
+          {settingsOpen && (
+            <form
+              aria-label="Reading timer settings"
+              className="absolute left-0 top-8 z-30 w-[212px] rounded-[14px] border border-[rgba(167,139,250,0.28)] bg-[#141634]/95 p-3 shadow-[0_16px_36px_rgba(4,5,18,0.65)] backdrop-blur-md"
+              onSubmit={applySettings}
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[10.5px] font-semibold text-[#f1efff]">Timer Settings</span>
+                <span className="text-[8.5px] text-[#8d96b8]">1–120 min</span>
+              </div>
+              <label className="block">
+                <span className="mb-1 block text-[9px] text-[#a7afd0]">Duration (min)</span>
+                <input
+                  className="h-7 w-full rounded-lg border border-[rgba(144,130,221,0.28)] bg-[#0d1026] px-2 text-[11px] font-medium text-white outline-none focus:border-[#8b5cf6] disabled:opacity-50"
+                  disabled={!timer.ready || isActive}
+                  inputMode="numeric"
+                  max={120}
+                  min={1}
+                  onChange={(event) => setDurationInput(event.target.value)}
+                  type="number"
+                  value={durationInput}
+                />
+              </label>
+              <div className="mt-2 grid grid-cols-4 gap-1">
+                {TIMER_QUICK_PRESETS.map((minutes) => (
+                  <button
+                    className={`h-6 cursor-pointer rounded-md border text-[9px] transition-colors disabled:opacity-50 ${
+                      Number(durationInput) === minutes
+                        ? "border-[rgba(167,139,250,0.55)] bg-[rgba(124,77,255,0.28)] text-white"
+                        : "border-[rgba(144,130,221,0.2)] bg-[#0d1026] text-[#aeb5cc] hover:text-white"
+                    }`}
+                    disabled={!timer.ready || isActive}
+                    key={minutes}
+                    onClick={() => setDurationInput(String(minutes))}
+                    type="button"
+                  >
+                    {minutes}m
+                  </button>
+                ))}
+              </div>
+              {isActive ? (
+                <p className="mb-0 mt-2 text-[8.5px] text-amber-300/90">Reset timer to change duration.</p>
+              ) : (
+                <button
+                  className="mt-2.5 h-7 w-full cursor-pointer rounded-full bg-[linear-gradient(95deg,#7c4dff,#5468ff)] text-[10px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.28)] transition-opacity hover:opacity-95 disabled:opacity-50"
+                  disabled={!timer.ready}
+                  type="submit"
+                >
+                  Apply
+                </button>
+              )}
+            </form>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -104,6 +215,11 @@ export function PomodoroCard({
   onRemove: () => void;
   pomodoro: PomodoroController;
 }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [focusInput, setFocusInput] = useState(String(pomodoro.focusMinutes));
+  const [breakInput, setBreakInput] = useState(String(pomodoro.shortBreakMinutes));
+  const settingsRef = useDismissiblePopover(settingsOpen, () => setSettingsOpen(false));
+
   const phaseMinutes =
     pomodoro.phase === "focus"
       ? pomodoro.focusMinutes
@@ -114,24 +230,41 @@ export function PomodoroCard({
   const phaseLabel = { focus: "Focus", shortBreak: "Short break", longBreak: "Long break" }[pomodoro.phase];
   const isActive = pomodoro.status === "running" || pomodoro.status === "paused";
 
+  useEffect(() => {
+    if (!settingsOpen) {
+      setFocusInput(String(pomodoro.focusMinutes));
+      setBreakInput(String(pomodoro.shortBreakMinutes));
+    }
+  }, [pomodoro.focusMinutes, pomodoro.shortBreakMinutes, settingsOpen]);
+
+  function applySettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pomodoro.ready || isActive) return;
+    const parsedFocus = clampMinutes(focusInput, pomodoro.focusMinutes);
+    const parsedBreak = clampMinutes(breakInput, pomodoro.shortBreakMinutes);
+    pomodoro.setFocusMinutes(parsedFocus);
+    pomodoro.setShortBreakMinutes(parsedBreak);
+    setFocusInput(String(parsedFocus));
+    setBreakInput(String(parsedBreak));
+    setSettingsOpen(false);
+  }
+
   return (
-    <section className="relative overflow-hidden rounded-[18px] border border-[rgba(192,110,210,0.2)] bg-[#23144d] px-3.5 py-3 shadow-[0_14px_34px_rgba(6,8,24,0.34),inset_0_1px_0_rgba(255,255,255,0.05)]">
-      <PomodoroTomatoBackground />
+    <section className={`relative rounded-[18px] border border-[rgba(192,110,210,0.2)] bg-[#23144d] px-3.5 py-3 shadow-[0_14px_34px_rgba(6,8,24,0.34),inset_0_1px_0_rgba(255,255,255,0.05)] ${settingsOpen ? "z-20" : ""}`}>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[18px]">
+        <PomodoroTomatoBackground />
+      </div>
       <div className="relative flex items-center gap-2.5">
         <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[rgba(251,102,123,0.12)] text-[#ff8f96] [&_svg]:size-4">
           <Icon name="tomato" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[11.5px] font-semibold leading-tight text-[#e8eaf5]">Pomodoro</span>
-          <span className="block text-[8.5px] leading-tight text-[#8992ac]">Focus for {pomodoro.focusMinutes} min, take a {pomodoro.shortBreakMinutes} min break</span>
+          <span className="block text-[12px] font-semibold leading-tight text-[#f5f6ff]">Pomodoro</span>
+          <span className="mt-0.5 block text-[9.5px] leading-snug text-[#dfd4f7] drop-shadow-[0_1px_2px_rgba(12,6,30,0.6)]">Focus for {pomodoro.focusMinutes} min, take a {pomodoro.shortBreakMinutes} min break</span>
         </span>
-        <button
-          className="inline-flex h-6 items-center gap-1 rounded-full border border-[rgba(144,130,221,0.22)] bg-[#191d32] px-2 text-[9.5px] text-[#d8d5f1]"
-          type="button"
-        >
-          {formatClock(pomodoro.remainingSeconds === 0 ? phaseMinutes * 60 : pomodoro.remainingSeconds)}
-          <svg viewBox="0 0 24 24" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        </button>
+        <span className="shrink-0 rounded-full border border-[rgba(244,114,182,0.28)] bg-[rgba(22,12,50,0.68)] px-2.5 py-0.5 text-[9px] font-medium text-[#f5d0fe]">
+          {phaseLabel} · {pomodoro.completedFocusSessions} done
+        </span>
       </div>
       <div className="relative mt-2 text-[26px] font-bold leading-none tracking-[-0.04em] text-white [font-variant-numeric:tabular-nums]">
         {formatClock(pomodoro.remainingSeconds)}
@@ -142,28 +275,96 @@ export function PomodoroCard({
           style={{ width: `${progress * 100}%` }}
         />
       </span>
-      <div className="relative mt-2.5 flex items-center gap-2">
+      <div className="relative mt-2.5 flex items-center gap-1.5">
         <button
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full bg-[linear-gradient(105deg,#684ce3,#566fe7)] px-3.5 text-[10.5px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.25)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full bg-[linear-gradient(105deg,#684ce3,#566fe7)] px-2.5 text-[10px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.25)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
           disabled={!pomodoro.ready}
           onClick={pomodoro.status === "running" ? pomodoro.pause : pomodoro.start}
           type="button"
         >
-          <svg viewBox="0 0 24 24" className="size-3 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          <svg viewBox="0 0 24 24" className="size-2.5 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
           {pomodoro.status === "running" ? "Pause" : pomodoro.status === "paused" ? "Resume" : "Start"}
         </button>
-        <select
-          aria-label="Pomodoro focus length"
-          className="h-7 rounded-full border border-[rgba(144,130,221,0.22)] bg-[#191d32] px-2 text-[9.5px] text-[#d8d5f1] disabled:opacity-50"
-          disabled={!pomodoro.ready || isActive}
-          onChange={(event) => pomodoro.setFocusMinutes(Number(event.target.value))}
-          value={pomodoro.focusMinutes}
-        >
-          {DURATION_PRESETS.map((minutes) => (
-            <option key={minutes} value={minutes}>{minutes} min</option>
-          ))}
-        </select>
-        <span className="ml-auto text-[9px] text-[#9aa3c4]">{phaseLabel} · {pomodoro.completedFocusSessions} done</span>
+        {isActive && (
+          <button
+            className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full border border-[rgba(137,149,183,0.2)] bg-[rgba(44,51,76,0.6)] px-2.5 text-[10px] font-medium text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+            disabled={!pomodoro.ready}
+            onClick={pomodoro.reset}
+            type="button"
+          >
+            <svg viewBox="0 0 24 24" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6" /></svg>
+            Reset
+          </button>
+        )}
+        <div className="relative" ref={settingsRef}>
+          <button
+            aria-expanded={settingsOpen}
+            aria-haspopup="dialog"
+            aria-label="Pomodoro settings"
+            className={`inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full border px-2 text-[10px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] [&_svg]:size-3 ${
+              settingsOpen
+                ? "border-[rgba(244,114,182,0.5)] bg-[rgba(150,48,136,0.35)] text-white"
+                : "border-[rgba(167,139,250,0.28)] bg-[rgba(26,18,62,0.72)] text-[#e3defa] hover:border-[rgba(244,114,182,0.45)] hover:text-white"
+            }`}
+            onClick={() => setSettingsOpen((open) => !open)}
+            type="button"
+          >
+            <Icon name="settings" />
+            <span>Setting</span>
+          </button>
+
+          {settingsOpen && (
+            <form
+              aria-label="Pomodoro timer settings"
+              className="absolute left-0 top-8 z-30 w-[212px] rounded-[14px] border border-[rgba(167,139,250,0.28)] bg-[#141634]/95 p-3 shadow-[0_16px_36px_rgba(4,5,18,0.65)] backdrop-blur-md"
+              onSubmit={applySettings}
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[10.5px] font-semibold text-[#f1efff]">Pomodoro Settings</span>
+                <span className="text-[8.5px] text-[#8d96b8]">1–120 min</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="mb-1 block text-[9px] text-[#a7afd0]">Focus (min)</span>
+                  <input
+                    className="h-7 w-full rounded-lg border border-[rgba(144,130,221,0.28)] bg-[#0d1026] px-2 text-[11px] font-medium text-white outline-none focus:border-[#8b5cf6] disabled:opacity-50"
+                    disabled={!pomodoro.ready || isActive}
+                    inputMode="numeric"
+                    max={120}
+                    min={1}
+                    onChange={(event) => setFocusInput(event.target.value)}
+                    type="number"
+                    value={focusInput}
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[9px] text-[#a7afd0]">Break (min)</span>
+                  <input
+                    className="h-7 w-full rounded-lg border border-[rgba(144,130,221,0.28)] bg-[#0d1026] px-2 text-[11px] font-medium text-white outline-none focus:border-[#8b5cf6] disabled:opacity-50"
+                    disabled={!pomodoro.ready || isActive}
+                    inputMode="numeric"
+                    max={120}
+                    min={1}
+                    onChange={(event) => setBreakInput(event.target.value)}
+                    type="number"
+                    value={breakInput}
+                  />
+                </label>
+              </div>
+              {isActive ? (
+                <p className="mb-0 mt-2 text-[8.5px] text-amber-300/90">Reset timer to change durations.</p>
+              ) : (
+                <button
+                  className="mt-2.5 h-7 w-full cursor-pointer rounded-full bg-[linear-gradient(95deg,#7c4dff,#5468ff)] text-[10px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.28)] transition-opacity hover:opacity-95 disabled:opacity-50"
+                  disabled={!pomodoro.ready}
+                  type="submit"
+                >
+                  Apply
+                </button>
+              )}
+            </form>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -188,44 +389,46 @@ export function StopwatchCard({
           <Icon name="stopwatch" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[11.5px] font-semibold leading-tight text-[#e8eaf5]">Stopwatch</span>
-          <span className="block text-[8.5px] leading-tight text-[#8992ac]">Measure your reading time</span>
+          <span className="block text-[12px] font-semibold leading-tight text-[#f5f6ff]">Stopwatch</span>
+          <span className="mt-0.5 block text-[9.5px] leading-snug text-[#c7daf8] drop-shadow-[0_1px_2px_rgba(4,10,36,0.6)]">Measure your reading time</span>
+        </span>
+        <span className="shrink-0 rounded-full border border-[rgba(96,165,250,0.32)] bg-[rgba(8,18,58,0.78)] px-2.5 py-0.5 text-[9px] font-medium text-[#dbeafe]">
+          {statusLabel} · {stopwatch.laps.length} laps
         </span>
       </div>
       <div className="relative mt-2 text-[26px] font-bold leading-none tracking-[-0.04em] text-white [font-variant-numeric:tabular-nums]">
         {formatClock(elapsedSeconds, true)}
       </div>
-      <div className="relative mt-2.5 flex items-center gap-2">
+      <div className="relative mt-2.5 flex items-center gap-1.5">
         <button
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full bg-[linear-gradient(105deg,#684ce3,#566fe7)] px-3.5 text-[10.5px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.25)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full bg-[linear-gradient(105deg,#684ce3,#566fe7)] px-2.5 text-[10px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.25)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
           disabled={!stopwatch.ready}
           onClick={stopwatch.status === "running" ? stopwatch.pause : stopwatch.start}
           type="button"
         >
-          <svg viewBox="0 0 24 24" className="size-3 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          <svg viewBox="0 0 24 24" className="size-2.5 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
           {stopwatch.status === "running" ? "Pause" : stopwatch.status === "paused" ? "Resume" : stopwatch.status === "stopped" ? "Start new" : "Start"}
         </button>
         {isActive && (
           <button
-            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(137,149,183,0.2)] bg-[rgba(44,51,76,0.6)] px-3 text-[10.5px] font-medium text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+            className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full border border-[rgba(137,149,183,0.2)] bg-[rgba(44,51,76,0.6)] px-2.5 text-[10px] font-medium text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
             disabled={!stopwatch.ready}
             onClick={stopwatch.addLap}
             type="button"
           >
-            <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" y1="22" x2="4" y2="15" /></svg>
+            <svg viewBox="0 0 24 24" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" y1="22" x2="4" y2="15" /></svg>
             Lap
           </button>
         )}
         <button
-          className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(220,118,149,0.18)] bg-[rgba(108,46,68,0.16)] px-3 text-[10.5px] font-medium text-[#e5a2b3] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-full border border-[rgba(220,118,149,0.18)] bg-[rgba(108,46,68,0.16)] px-2.5 text-[10px] font-medium text-[#e5a2b3] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
           disabled={!stopwatch.ready || (!isActive && stopwatch.status !== "stopped")}
           onClick={isActive ? stopwatch.stop : stopwatch.reset}
           type="button"
         >
-          <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+          <svg viewBox="0 0 24 24" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
           {isActive ? "Stop" : "Reset"}
         </button>
-        <span className="ml-auto text-[9px] text-[#9aa3c4]">{statusLabel} · {stopwatch.laps.length} laps</span>
       </div>
     </section>
   );

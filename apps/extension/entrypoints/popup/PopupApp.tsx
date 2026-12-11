@@ -63,7 +63,7 @@ export function PopupApp() {
 
   if (view === "account") {
     return (
-      <div className="relative flex max-h-[590px] w-full flex-col overflow-hidden rounded-[22px] border border-[rgba(148,136,245,0.24)] bg-[#0b0d1e] shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.07)]">
+      <div className="relative flex max-h-[600px] w-[400px] flex-col overflow-hidden bg-[#0b0d1e]">
         <PopupBackdrop />
         <main className="relative z-10 overflow-x-hidden overflow-y-auto px-3.5 py-3.5 [scrollbar-color:rgba(130,143,180,0.35)_transparent] [scrollbar-width:thin]">
           <header className="mb-2.5 flex min-h-8 items-center justify-between">
@@ -103,7 +103,7 @@ export function PopupApp() {
   }
 
   return (
-    <div className="relative flex max-h-[590px] w-full flex-col overflow-hidden rounded-[22px] border border-[rgba(148,136,245,0.24)] bg-[#0b0d1e] shadow-[0_12px_32px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.07)]">
+    <div className="relative flex max-h-[600px] w-[400px] flex-col overflow-hidden bg-[#0b0d1e]">
       <PopupBackdrop />
       <main className="relative z-10 overflow-x-hidden overflow-y-auto px-3.5 py-3.5 [scrollbar-color:rgba(130,143,180,0.35)_transparent] [scrollbar-width:thin]">
         <header className="mb-3 flex min-h-8 items-center justify-between">
