@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import type { CountdownController } from "../hooks/useCountdownTimer";
+import type { PomodoroController } from "../hooks/usePomodoro";
 import type { StopwatchController } from "../hooks/useStopwatch";
 import { formatClock } from "../services/timer-format";
 
@@ -77,21 +78,76 @@ export function TimerView({ timer }: { timer: CountdownController }) {
   );
 }
 
-export function PomodoroView() {
+export function PomodoroView({ pomodoro }: { pomodoro: PomodoroController }) {
+  const phaseLabel = {
+    focus: "Focus session",
+    shortBreak: "Short break",
+    longBreak: "Long break",
+  }[pomodoro.phase];
+  const completedInCycle =
+    pomodoro.phase === "longBreak" ? 4 : pomodoro.completedFocusSessions % 4;
   return (
     <>
       <ViewHeading eyebrow="FOCUS IN SPRINTS" title="Pomodoro" />
-      <section className="focus-card">
+      <section className={`focus-card pomodoro-card ${pomodoro.phase}`}>
         <div className="tomato-art"><Icon name="tomato" /></div>
-        <span className="timer-caption">FOCUS SESSION</span>
-        <strong className="focus-time">25:00</strong>
-        <div className="preset-row" aria-label="Pomodoro presets">
-          <span className="preset-chip selected">25 / 5</span>
-          <span className="preset-chip">50 / 10</span>
-          <span className="preset-chip">Custom</span>
+        <span className="phase-badge">{phaseLabel}</span>
+        <strong className="focus-time">{formatClock(pomodoro.remainingSeconds)}</strong>
+        <div aria-label={`Focus sessions completed: ${completedInCycle} of 4`} className="focus-cycle">
+          {[0, 1, 2, 3].map((index) => (
+            <span className={index < completedInCycle ? "complete" : ""} key={index} />
+          ))}
+          <span className="focus-cycle-label">{completedInCycle} of 4 focus sessions</span>
         </div>
-        <button className="primary-button" disabled type="button">Start focus</button>
-        <p className="muted-note">Pomodoro controls are coming soon.</p>
+        <div className="duration-settings">
+          <DurationInput
+            disabled={pomodoro.status !== "idle"}
+            label="Focus"
+            max={120}
+            onChange={pomodoro.setFocusMinutes}
+            value={pomodoro.focusMinutes}
+          />
+          <DurationInput
+            disabled={pomodoro.status !== "idle"}
+            label="Short break"
+            max={120}
+            onChange={pomodoro.setShortBreakMinutes}
+            value={pomodoro.shortBreakMinutes}
+          />
+          <DurationInput
+            disabled={pomodoro.status !== "idle"}
+            label="Long break"
+            max={120}
+            onChange={pomodoro.setLongBreakMinutes}
+            value={pomodoro.longBreakMinutes}
+          />
+        </div>
+        <div className="timer-controls pomodoro-controls">
+          <button
+            className="primary-button"
+            onClick={pomodoro.status === "running" ? pomodoro.pause : pomodoro.start}
+            type="button"
+          >
+            {pomodoro.status === "running"
+              ? "Pause"
+              : pomodoro.status === "paused"
+                ? "Resume"
+                : "Start focus"}
+          </button>
+          <button
+            className="secondary-button"
+            disabled={pomodoro.status === "idle"}
+            onClick={pomodoro.stop}
+            type="button"
+          >
+            End
+          </button>
+        </div>
+        <p className="muted-note">
+          {pomodoro.status === "running"
+            ? "The next focus or break session starts automatically."
+            : "Keep the popup open while a Pomodoro is running."}
+        </p>
       </section>
       <TipCard>Take a breath, find a comfortable spot, and enjoy your next chapter.</TipCard>
     </>
@@ -287,5 +343,58 @@ function SettingRow({ icon, label, value }: { icon: IconName; label: string; val
       <span className="setting-label">{label}</span>
       <span className="setting-value">{value}</span>
     </div>
+  );
+}
+
+function DurationInput({
+  disabled,
+  label,
+  max,
+  onChange,
+  value,
+}: {
+  disabled: boolean;
+  label: string;
+  max: number;
+  onChange: (minutes: number) => void;
+  value: number;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    if (!editing) setDraft(String(value));
+  }, [editing, value]);
+
+  function commitDraft() {
+    const nextValue = Number(draft);
+    if (Number.isInteger(nextValue) && nextValue >= 1 && nextValue <= max) {
+      onChange(nextValue);
+    } else {
+      setDraft(String(value));
+    }
+    setEditing(false);
+  }
+
+  return (
+    <label className="duration-field">
+      <span>{label}</span>
+      <div className="duration-input-wrap">
+        <input
+          disabled={disabled}
+          max={max}
+          min={1}
+          onBlur={commitDraft}
+          onChange={(event) => setDraft(event.target.value)}
+          onFocus={() => setEditing(true)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+          type="number"
+          value={draft}
+        />
+        <span>m</span>
+      </div>
+    </label>
   );
 }

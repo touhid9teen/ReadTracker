@@ -9,6 +9,7 @@ export default defineConfig({
     permissions: ["alarms", "notifications", "storage"],
     action: {
       default_title: "ReadTrack",
+      default_icon: "icon-128.png",
     },
   },
   vite: () => ({

@@ -11,6 +11,7 @@ import {
 } from "../../views/ReadTrackViews";
 import { useCountdownTimer } from "../../hooks/useCountdownTimer";
 import { useStopwatch } from "../../hooks/useStopwatch";
+import { usePomodoro } from "../../hooks/usePomodoro";
 
 type Section = "timer" | "pomodoro" | "stopwatch" | "statistics" | "history" | "settings";
 
@@ -30,6 +31,7 @@ export function PopupApp() {
   const [section, setSection] = useState<Section>("timer");
   const countdown = useCountdownTimer();
   const stopwatch = useStopwatch();
+  const pomodoro = usePomodoro();
 
   return (
     <main className="app-shell">
@@ -72,7 +74,7 @@ export function PopupApp() {
 
       <section className="view-container">
         {section === "timer" && <TimerView timer={countdown} />}
-        {section === "pomodoro" && <PomodoroView />}
+        {section === "pomodoro" && <PomodoroView pomodoro={pomodoro} />}
         {section === "stopwatch" && <StopwatchView stopwatch={stopwatch} />}
         {section === "statistics" && <StatisticsView />}
         {section === "history" && <HistoryView />}
