@@ -28,7 +28,7 @@ npm run dev:extension
 npm run dev:api
 ```
 
-WXT writes the unpacked extension to `apps/extension/.output/chrome-mv3`. Load that directory from `chrome://extensions` with Developer mode enabled.
+When `npm run dev:extension` is running, WXT writes the development extension to `apps/extension/.output/chrome-mv3-dev`. Load that directory from `chrome://extensions` with Developer mode enabled. Production builds are written to `apps/extension/.output/chrome-mv3`.
 
 Build either workspace with `npm run build:extension` or `npm run build:api`.
 
