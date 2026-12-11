@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Brand } from "../../components/Brand";
 import { Icon, type IconName } from "../../components/Icon";
 import {
@@ -18,6 +18,9 @@ import {
 import { formatCompactDuration } from "../../services/timer-format";
 import { useAuthStore } from "../../hooks/useAuthStore";
 import { AccountView } from "../../views/AccountView";
+import { readAuthToken } from "../../services/auth-client";
+import { syncAndLoadReadingSessions } from "../../services/reading-session-sync";
+import type { StoredReadingSession } from "../../services/timer-state";
 
 type Section = "timer" | "pomodoro" | "stopwatch" | "statistics" | "history" | "settings" | "account";
 
@@ -37,6 +40,33 @@ export function PopupApp() {
   const [section, setSection] = useState<Section>("timer");
   const timerStore = useTimerStore();
   const auth = useAuthStore();
+  const [cloudHistory, setCloudHistory] = useState<{ userId: string; sessions: StoredReadingSession[] } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!auth.user || !timerStore.ready) {
+      setCloudHistory(null);
+      return () => { active = false; };
+    }
+
+    const userId = auth.user.id;
+    const localSessions = timerStore.state.sessions;
+    void readAuthToken().then((token) => {
+      if (!token) return null;
+      return syncAndLoadReadingSessions(token, localSessions);
+    }).then((sessions) => {
+      if (active && sessions) setCloudHistory({ userId, sessions });
+    }).catch(() => undefined);
+
+    return () => { active = false; };
+  }, [auth.user?.id, timerStore.ready, timerStore.state.sessions]);
+
+  const accountHistory = cloudHistory && auth.user && cloudHistory.userId === auth.user.id
+    ? cloudHistory.sessions
+    : [];
+  const historyById = new Map(accountHistory.map((session) => [session.id, session]));
+  for (const session of timerStore.state.sessions) historyById.set(session.id, session);
+  const historySessions = [...historyById.values()].sort((a, b) => b.endedAtMs - a.endedAtMs);
   const countdown = createCountdownController(timerStore);
   const stopwatch = createStopwatchController(timerStore);
   const pomodoro = createPomodoroController(timerStore);
@@ -92,7 +122,7 @@ export function PopupApp() {
         {section === "pomodoro" && <PomodoroView pomodoro={pomodoro} />}
         {section === "stopwatch" && <StopwatchView stopwatch={stopwatch} />}
         {section === "statistics" && <StatisticsView />}
-        {section === "history" && <HistoryView sessions={timerStore.state.sessions} />}
+        {section === "history" && <HistoryView sessions={historySessions} />}
         {section === "settings" && <SettingsView pomodoro={pomodoro} />}
         {section === "account" && <AccountView auth={auth} />}
       </section>

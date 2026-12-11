@@ -36,7 +36,7 @@ export function AccountView({ auth }: { auth: AuthStore }) {
           </div>
           <p className="m-0 text-sm font-semibold text-slate-100">{displayName}</p>
           {auth.user.email && <p className="mb-0 mt-1 text-xs text-slate-400">{auth.user.email}</p>}
-          <p className="mb-0 mt-4 text-[10px] leading-relaxed text-slate-500">Your account is ready. Reading history sync will be added in a later phase.</p>
+          <p className="mb-0 mt-4 text-[10px] leading-relaxed text-slate-500">Your reading sessions sync to your account when the API is available.</p>
           <button
             className="mt-4 min-h-10 w-full rounded-xl border border-white/10 bg-white/5 text-xs font-semibold text-slate-200 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
             onClick={() => void auth.signOut()}

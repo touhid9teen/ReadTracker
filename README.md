@@ -37,6 +37,8 @@ Configure Google and GitHub OAuth applications and put their credentials in `app
 
 Load the extension from `apps/extension/.output/chrome-mv3-dev`, open its popup DevTools, and run `chrome.identity.getRedirectURL()`. Copy the returned URL into `AUTH_EXTENSION_REDIRECT_URL`, then restart the API. The extension's Account view uses Google/GitHub OAuth for both sign-in and first-time account creation; ReadTrack does not accept or store passwords. Extension bearer tokens expire after 24 hours.
 
+Signed-in extensions sync completed timer, stopwatch, and Pomodoro sessions to `POST /api/reading-sessions`; `GET /api/reading-sessions` returns the signed-in user's paginated history. Pending sessions retry when the popup opens while the API is available.
+
 Stop PostgreSQL with `docker compose down`; its named volume keeps the local database for the next run.
 
 Prisma Client is generated automatically when starting, building, or typechecking the API. Use `npm run db:studio --workspace @readtrack/api` to inspect local data.

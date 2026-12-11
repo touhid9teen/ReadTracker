@@ -7,9 +7,21 @@ export const readingSessionStatusSchema = z.enum(["completed", "cancelled"]);
 export type ReadingSessionStatus = z.infer<typeof readingSessionStatusSchema>;
 
 export const createReadingSessionSchema = z.object({
+  id: z.uuid(),
   startedAt: z.iso.datetime(),
   endedAt: z.iso.datetime(),
   durationSeconds: z.number().int().positive(),
   mode: readingModeSchema,
+}).refine((session) => Date.parse(session.endedAt) > Date.parse(session.startedAt), {
+  message: "The session end time must be after its start time.",
+  path: ["endedAt"],
 });
 export type CreateReadingSessionInput = z.infer<typeof createReadingSessionSchema>;
+
+export const createReadingSessionsSchema = z.object({
+  sessions: z.array(createReadingSessionSchema).min(1).max(100),
+}).refine((input) => new Set(input.sessions.map((session) => session.id)).size === input.sessions.length, {
+  message: "Session IDs must be unique in a batch.",
+  path: ["sessions"],
+});
+export type CreateReadingSessionsInput = z.infer<typeof createReadingSessionsSchema>;
