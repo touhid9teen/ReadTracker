@@ -1,0 +1,20 @@
+{
+  "name": "readtrack",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ReadTrack Chrome extension and API monorepo",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:extension": "npm run dev --workspace @readtrack/extension",
+    "dev:api": "npm run dev --workspace @readtrack/api",
+    "build:extension": "npm run build --workspace @readtrack/extension",
+    "build:api": "npm run build --workspace @readtrack/api",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}
