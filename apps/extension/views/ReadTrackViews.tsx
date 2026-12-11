@@ -152,15 +152,17 @@ export function PomodoroCard({
           <svg viewBox="0 0 24 24" className="size-3.5 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
           {pomodoro.status === "running" ? "Pause" : pomodoro.status === "paused" ? "Resume" : "Start"}
         </button>
-        <button
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(137,149,183,0.2)] bg-[rgba(44,51,76,0.6)] px-4 text-[11px] font-medium text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
-          disabled={!pomodoro.ready}
-          onClick={() => {}}
-          type="button"
+        <select
+          aria-label="Pomodoro focus length"
+          className="h-8 rounded-full border border-[rgba(144,130,221,0.22)] bg-[#191d32] px-2.5 text-[10px] text-[#d8d5f1] disabled:opacity-50"
+          disabled={!pomodoro.ready || isActive}
+          onChange={(event) => pomodoro.setFocusMinutes(Number(event.target.value))}
+          value={pomodoro.focusMinutes}
         >
-          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.4 1a7.4 7.4 0 0 0-2-.9L14.5 2h-5l-.4 3.1a7.4 7.4 0 0 0-2 .9l-2.4-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.4-1a7.4 7.4 0 0 0 2 .9l.4 3.1h5l.4-3.1a7.4 7.4 0 0 0 2-.9l2.4 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z" /></svg>
-          Settings
-        </button>
+          {DURATION_PRESETS.map((minutes) => (
+            <option key={minutes} value={minutes}>{minutes} min</option>
+          ))}
+        </select>
         <span className="ml-auto text-[9px] text-[#7f88a2]">{phaseLabel} · {pomodoro.completedFocusSessions} done</span>
       </div>
     </section>
