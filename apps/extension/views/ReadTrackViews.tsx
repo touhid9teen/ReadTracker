@@ -1,0 +1,195 @@
+import { Icon, type IconName } from "../components/Icon";
+
+export function TimerView() {
+  return (
+    <>
+      <ViewHeading eyebrow="FOCUS MODE" title="Reading timer" />
+      <section aria-label="Reading timer" className="timer-card">
+        <div aria-hidden="true" className="timer-orbit">
+          <div className="timer-orbit-inner">
+            <span className="timer-book"><Icon name="book" /></span>
+            <strong>00:00</strong>
+            <span className="timer-caption">Ready to begin</span>
+          </div>
+        </div>
+        <button className="primary-button" disabled type="button">
+          Start reading
+        </button>
+        <p className="muted-note">Timer controls are coming soon.</p>
+      </section>
+      <SummaryCard
+        accent="amber"
+        icon="sparkle"
+        label="Today's reading"
+        value="No sessions yet"
+      />
+    </>
+  );
+}
+
+export function PomodoroView() {
+  return (
+    <>
+      <ViewHeading eyebrow="FOCUS IN SPRINTS" title="Pomodoro" />
+      <section className="focus-card">
+        <div className="tomato-art"><Icon name="tomato" /></div>
+        <span className="timer-caption">FOCUS SESSION</span>
+        <strong className="focus-time">25:00</strong>
+        <div className="preset-row" aria-label="Pomodoro presets">
+          <span className="preset-chip selected">25 / 5</span>
+          <span className="preset-chip">50 / 10</span>
+          <span className="preset-chip">Custom</span>
+        </div>
+        <button className="primary-button" disabled type="button">Start focus</button>
+        <p className="muted-note">Pomodoro controls are coming soon.</p>
+      </section>
+      <TipCard>Take a breath, find a comfortable spot, and enjoy your next chapter.</TipCard>
+    </>
+  );
+}
+
+export function StopwatchView() {
+  return (
+    <>
+      <ViewHeading eyebrow="OPEN-ENDED SESSION" title="Stopwatch" />
+      <section className="stopwatch-card">
+        <div className="stopwatch-face">
+          <span className="stopwatch-icon"><Icon name="stopwatch" /></span>
+          <strong>00:00:00</strong>
+          <span className="timer-caption">HOURS&nbsp;&nbsp; MIN&nbsp;&nbsp; SEC</span>
+        </div>
+        <div className="button-row">
+          <button className="primary-button" disabled type="button">Start</button>
+          <button className="secondary-button" disabled type="button">Lap</button>
+        </div>
+        <p className="muted-note">Stopwatch controls are coming soon.</p>
+      </section>
+      <section className="content-card lap-placeholder">
+        <div className="card-title-row"><h3>Lap times</h3><span className="quiet-count">0 laps</span></div>
+        <p>Your laps will appear here.</p>
+      </section>
+    </>
+  );
+}
+
+export function StatisticsView() {
+  return (
+    <>
+      <ViewHeading eyebrow="YOUR READING RHYTHM" title="Statistics" />
+      <div className="range-row" aria-label="Statistics range">
+        <span className="range-chip selected">7 days</span>
+        <span className="range-chip">30 days</span>
+        <span className="range-chip">90 days</span>
+      </div>
+      <div className="stats-grid">
+        <MetricCard icon="timer" label="Reading time" value="—" />
+        <MetricCard icon="book" label="Sessions" value="0" />
+        <MetricCard icon="target" label="Current streak" value="—" />
+        <MetricCard icon="chart" label="Daily goal" value="Not set" />
+      </div>
+      <section className="content-card chart-placeholder">
+        <div className="card-title-row"><h3>Reading activity</h3><span className="quiet-count">This week</span></div>
+        <div className="empty-chart" aria-hidden="true">
+          {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => (
+            <div className="chart-day" key={`${day}-${index}`}>
+              <span className="chart-track" />
+              <span>{day}</span>
+            </div>
+          ))}
+        </div>
+        <p>Complete a reading session to see your activity here.</p>
+      </section>
+    </>
+  );
+}
+
+export function HistoryView() {
+  return (
+    <>
+      <ViewHeading eyebrow="YOUR READING LOG" title="History" />
+      <section className="content-card history-card">
+        <div className="card-title-row"><h3>Recent sessions</h3><span className="quiet-count">0 entries</span></div>
+        <div className="empty-state">
+          <span className="empty-icon"><Icon name="history" /></span>
+          <h3>No reading sessions yet</h3>
+          <p>Your completed timer, Pomodoro, and stopwatch sessions will show up here.</p>
+        </div>
+      </section>
+    </>
+  );
+}
+
+export function SettingsView() {
+  return (
+    <>
+      <ViewHeading eyebrow="MAKE IT YOURS" title="Settings" />
+      <section className="settings-card">
+        <SettingRow icon="target" label="Daily reading goal" value="Not set" />
+        <SettingRow icon="tomato" label="Focus duration" value="25 min" />
+        <SettingRow icon="timer" label="Short break" value="5 min" />
+        <SettingRow icon="timer" label="Long break" value="15 min" />
+        <SettingRow icon="bell" label="Notifications" value="Not configured" />
+        <SettingRow icon="cloud" label="Cloud sync" value="Sign-in required" />
+      </section>
+      <p className="settings-note">Preferences will be editable in a later update.</p>
+    </>
+  );
+}
+
+function ViewHeading({ eyebrow, title }: { eyebrow: string; title: string }) {
+  return (
+    <div className="view-heading">
+      <span>{eyebrow}</span>
+      <h2>{title}</h2>
+    </div>
+  );
+}
+
+function SummaryCard({
+  accent,
+  icon,
+  label,
+  value,
+}: {
+  accent: "amber";
+  icon: IconName;
+  label: string;
+  value: string;
+}) {
+  return (
+    <section className="summary-card">
+      <span className={`summary-icon ${accent}`}><Icon name={icon} /></span>
+      <span className="summary-copy"><span>{label}</span><strong>{value}</strong></span>
+      <span aria-hidden="true" className="summary-bars"><i /><i /><i /><i /></span>
+    </section>
+  );
+}
+
+function TipCard({ children }: { children: string }) {
+  return (
+    <aside className="tip-card">
+      <span className="tip-icon"><Icon name="sparkle" /></span>
+      <p>{children}</p>
+    </aside>
+  );
+}
+
+function MetricCard({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+  return (
+    <section className="metric-card">
+      <span className="metric-icon"><Icon name={icon} /></span>
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </section>
+  );
+}
+
+function SettingRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+  return (
+    <div className="setting-row">
+      <span className="setting-icon"><Icon name={icon} /></span>
+      <span className="setting-label">{label}</span>
+      <span className="setting-value">{value}</span>
+    </div>
+  );
+}
