@@ -1,8 +1,7 @@
 import type { AnalyticsRange } from "@readtrack/shared";
 import { browser } from "wxt/browser";
 import { AUTH_TOKEN_STORAGE_KEY } from "./auth-client";
-
-const API_BASE_URL = "http://localhost:3001";
+import { API_BASE_URL } from "./api-base-url";
 
 export interface ReadingAnalytics {
   range: AnalyticsRange;

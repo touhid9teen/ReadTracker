@@ -33,7 +33,7 @@ docker compose up -d postgres
 npm run db:migrate --workspace @readtrack/api
 ```
 
-Configure Google and GitHub OAuth applications and put their credentials in `apps/api/.env` (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GITHUB_ID`, and `AUTH_GITHUB_SECRET`). Set the callback URL in both provider consoles to `http://localhost:3001/api/auth/callback/google` or `http://localhost:3001/api/auth/callback/github`, respectively.
+Configure Google and GitHub OAuth applications and put their credentials in `apps/api/.env` (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GITHUB_ID`, and `AUTH_GITHUB_SECRET`). For local development, use `http://localhost:3001/api/auth/callback/google` or `http://localhost:3001/api/auth/callback/github` as the corresponding provider callback URL.
 
 Load the extension from `apps/extension/.output/chrome-mv3-dev`, open its popup DevTools, and run `chrome.identity.getRedirectURL()`. Copy the returned URL into `AUTH_EXTENSION_REDIRECT_URL`, then restart the API. The extension's Account view uses Google/GitHub OAuth for both sign-in and first-time account creation; ReadTrack does not accept or store passwords. Extension bearer tokens expire after 24 hours.
 
@@ -54,17 +54,31 @@ npm run dev:extension
 npm run dev:api
 ```
 
-The extension's WXT development server uses port `3000`; the API uses `3001` so both can run at the same time. The extension Account view currently connects to `http://localhost:3001`, so keep the API and PostgreSQL service running while signing in during development. Configure the deployed API origin and extension host permission before publishing. The API applies PostgreSQL-backed limits of 10 login attempts per IP every 15 minutes and 5 registrations per IP per hour; deployed reverse proxies must provide a sanitized `X-Forwarded-For` or `X-Real-IP` header. The API health endpoint is available at `http://localhost:3001/api/health`; the database readiness check is `http://localhost:3001/api/health/ready`.
+The extension's WXT development server uses port `3000`; the API uses `3001`. All extension services share `WXT_API_BASE_URL`, which defaults to `http://localhost:3001` during development. The API health endpoint is available at `http://localhost:3001/api/health`; the database readiness check is `http://localhost:3001/api/health/ready`.
 
 When `npm run dev:extension` is running, WXT writes the development extension to `apps/extension/.output/chrome-mv3-dev`. Load that directory from `chrome://extensions` with Developer mode enabled. Production builds are written to `apps/extension/.output/chrome-mv3`.
 
 Build either workspace with `npm run build:extension` or `npm run build:api`.
+
+## Chrome Web Store release preparation
+
+Deploy the Next.js API to an HTTPS origin with PostgreSQL first. Set the API's `AUTH_URL` to that origin, configure production OAuth callbacks as `https://YOUR_API_ORIGIN/api/auth/callback/google` and `/api/auth/callback/github`, and set the matching provider secrets in the API environment.
+
+Create `apps/extension/.env.production.local` with the public API origin:
+
+```dotenv
+WXT_API_BASE_URL="https://YOUR_API_ORIGIN"
+```
+
+Then package the Chrome extension with `npm run package:extension`. WXT uses this value both in the extension's API client and in the generated `host_permissions`; release builds refuse a localhost or non-HTTPS API origin. The package is written under `apps/extension/.output/`.
+
+After the Chrome Web Store assigns the extension ID, set the API's `AUTH_EXTENSION_REDIRECT_URL` to the value returned by `chrome.identity.getRedirectURL()` for that published extension. The OAuth provider callback points to the API; this extension redirect is the final handoff back to Chrome.
 
 ## Architecture notes
 
 - The extension service worker owns timer actions and persists its state, laps, and recent sessions in `chrome.storage.local`.
 - Countdown and Pomodoro deadlines use Chrome Alarms and are recovered when the service worker starts. Stopwatch elapsed time is calculated from persisted timestamps, so it continues while the popup is closed.
 - Only one timer can run at a time. Pomodoro focus and break transitions can notify through Chrome notifications.
-- The popup's History view and today's reading total use locally saved sessions. Statistics and cloud sync will be connected in later phases.
-- Next.js Route Handlers will validate inputs and derive the user identity from authenticated server context.
-- PostgreSQL, Prisma, and Auth.js are configured in `apps/api`; `User`, `ReadingSession`, and `UserSettings` form the initial schema. Reading-session APIs and cloud sync are later phases.
+- The popup owns all user-facing screens. The Next.js app is an API backend only.
+- Auth.js OAuth, reading-session sync/history, analytics, and per-user settings are served by authenticated Route Handlers.
+- The extension keeps timers and recent sessions locally, then syncs sessions and settings to PostgreSQL when the user is signed in and the API is available.

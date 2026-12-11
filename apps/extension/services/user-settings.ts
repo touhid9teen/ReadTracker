@@ -2,8 +2,7 @@ import { userSettingsSchema, type UserSettingsInput } from "@readtrack/shared";
 import { browser } from "wxt/browser";
 import { AUTH_TOKEN_STORAGE_KEY } from "./auth-client";
 import { USER_SETTINGS_STORAGE_KEY } from "./timer-state";
-
-const API_BASE_URL = "http://localhost:3001";
+import { API_BASE_URL } from "./api-base-url";
 
 export const DEFAULT_USER_SETTINGS: UserSettingsInput = {
   dailyGoalMinutes: 180,

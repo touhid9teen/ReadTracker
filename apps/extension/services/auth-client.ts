@@ -1,6 +1,6 @@
 import { browser } from "wxt/browser";
+import { API_BASE_URL } from "./api-base-url";
 
-const API_BASE_URL = "http://localhost:3001";
 export const AUTH_TOKEN_STORAGE_KEY = "readtrack.auth-token";
 
 export interface AuthUser {

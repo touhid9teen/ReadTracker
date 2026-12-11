@@ -11,6 +11,7 @@
     "dev:extension": "npm run dev --workspace @readtrack/extension",
     "dev:api": "npm run dev --workspace @readtrack/api",
     "build:extension": "npm run build --workspace @readtrack/extension",
+    "package:extension": "npm run zip --workspace @readtrack/extension",
     "build:api": "npm run build --workspace @readtrack/api",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },

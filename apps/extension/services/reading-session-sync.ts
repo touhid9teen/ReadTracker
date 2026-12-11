@@ -1,7 +1,7 @@
 import { browser } from "wxt/browser";
 import type { StoredReadingSession } from "./timer-state";
+import { API_BASE_URL } from "./api-base-url";
 
-const API_BASE_URL = "http://localhost:3001";
 const BATCH_SIZE = 50;
 const PAGE_SIZE = 100;
 const MAX_HISTORY_ITEMS = 500;
