@@ -1,21 +1,71 @@
+import type { CSSProperties } from "react";
 import { Icon, type IconName } from "../components/Icon";
+import type { CountdownController } from "../hooks/useCountdownTimer";
+import type { StopwatchController } from "../hooks/useStopwatch";
+import { formatClock } from "../services/timer-format";
 
-export function TimerView() {
+const DURATION_PRESETS = [10, 15, 20, 25, 30, 45, 60, 90, 120];
+
+export function TimerView({ timer }: { timer: CountdownController }) {
+  const totalSeconds = timer.durationMinutes * 60;
+  const progress = totalSeconds === 0 ? 0 : 1 - timer.remainingSeconds / totalSeconds;
+  const orbitStyle = { "--timer-progress": `${Math.max(0, progress) * 100}%` } as CSSProperties;
+  const statusLabel = {
+    idle: "Ready to begin",
+    running: "Reading in progress",
+    paused: "Session paused",
+    finished: "Session complete",
+    stopped: "Session ended",
+  }[timer.status];
+
   return (
     <>
       <ViewHeading eyebrow="FOCUS MODE" title="Reading timer" />
       <section aria-label="Reading timer" className="timer-card">
-        <div aria-hidden="true" className="timer-orbit">
+        <div className="timer-orbit" style={orbitStyle}>
           <div className="timer-orbit-inner">
             <span className="timer-book"><Icon name="book" /></span>
-            <strong>00:00</strong>
-            <span className="timer-caption">Ready to begin</span>
+            <strong>{formatClock(timer.remainingSeconds)}</strong>
+            <span className="timer-caption">{statusLabel}</span>
           </div>
         </div>
-        <button className="primary-button" disabled type="button">
-          Start reading
-        </button>
-        <p className="muted-note">Timer controls are coming soon.</p>
+        <label className="duration-picker">
+          <span>Session length</span>
+          <select
+            aria-label="Reading session length"
+            disabled={timer.status === "running" || timer.status === "paused"}
+            onChange={(event) => timer.setDurationMinutes(Number(event.target.value))}
+            value={timer.durationMinutes}
+          >
+            {DURATION_PRESETS.map((minutes) => (
+              <option key={minutes} value={minutes}>{minutes} minutes</option>
+            ))}
+          </select>
+        </label>
+        <div className="timer-controls">
+          <button
+            className="primary-button"
+            onClick={timer.status === "running" ? timer.pause : timer.start}
+            type="button"
+          >
+            {timer.status === "running"
+              ? "Pause"
+              : timer.status === "paused"
+                ? "Resume"
+                : timer.status === "finished"
+                  ? "Start again"
+                  : "Start reading"}
+          </button>
+          <button
+            className="secondary-button"
+            disabled={timer.status === "idle"}
+            onClick={timer.status === "running" ? timer.stop : timer.reset}
+            type="button"
+          >
+            {timer.status === "running" ? "End" : "Reset"}
+          </button>
+        </div>
+        <p className="muted-note">Keep the popup open while reading for now.</p>
       </section>
       <SummaryCard
         accent="amber"
@@ -48,25 +98,71 @@ export function PomodoroView() {
   );
 }
 
-export function StopwatchView() {
+export function StopwatchView({ stopwatch }: { stopwatch: StopwatchController }) {
+  const elapsedSeconds = Math.floor(stopwatch.elapsedMs / 1_000);
+  const statusLabel = {
+    idle: "Ready to begin",
+    running: "Stopwatch running",
+    paused: "Stopwatch paused",
+    stopped: "Stopped",
+  }[stopwatch.status];
+
   return (
     <>
       <ViewHeading eyebrow="OPEN-ENDED SESSION" title="Stopwatch" />
       <section className="stopwatch-card">
         <div className="stopwatch-face">
           <span className="stopwatch-icon"><Icon name="stopwatch" /></span>
-          <strong>00:00:00</strong>
-          <span className="timer-caption">HOURS&nbsp;&nbsp; MIN&nbsp;&nbsp; SEC</span>
+          <strong>{formatClock(elapsedSeconds, true)}</strong>
+          <span className="timer-caption">{statusLabel.toUpperCase()}</span>
         </div>
         <div className="button-row">
-          <button className="primary-button" disabled type="button">Start</button>
-          <button className="secondary-button" disabled type="button">Lap</button>
+          <button
+            className="primary-button"
+            onClick={stopwatch.status === "running" ? stopwatch.pause : stopwatch.start}
+            type="button"
+          >
+            {stopwatch.status === "running"
+              ? "Pause"
+              : stopwatch.status === "paused"
+                ? "Resume"
+                : stopwatch.status === "stopped"
+                  ? "Continue"
+                  : "Start"}
+          </button>
+          {(stopwatch.status === "running" || stopwatch.status === "paused") && (
+            <button className="secondary-button" onClick={stopwatch.addLap} type="button">Lap</button>
+          )}
+          {stopwatch.status === "running" && (
+            <button className="stop-button" onClick={stopwatch.stop} type="button">Stop</button>
+          )}
+          {stopwatch.status === "paused" && (
+            <button className="stop-button" onClick={stopwatch.stop} type="button">Stop</button>
+          )}
+          {stopwatch.status === "stopped" && (
+            <button className="secondary-button" onClick={stopwatch.reset} type="button">Reset</button>
+          )}
         </div>
-        <p className="muted-note">Stopwatch controls are coming soon.</p>
+        <p className="muted-note">Stopwatch state resets when the popup closes for now.</p>
       </section>
       <section className="content-card lap-placeholder">
-        <div className="card-title-row"><h3>Lap times</h3><span className="quiet-count">0 laps</span></div>
-        <p>Your laps will appear here.</p>
+        <div className="card-title-row">
+          <h3>Lap times</h3>
+          <span className="quiet-count">{stopwatch.laps.length} {stopwatch.laps.length === 1 ? "lap" : "laps"}</span>
+        </div>
+        {stopwatch.laps.length === 0 ? (
+          <p>Your laps will appear here.</p>
+        ) : (
+          <ol className="lap-list">
+            {stopwatch.laps.map((lap, index) => (
+              <li key={`${lap.totalMs}-${index}`}>
+                <span>Lap {index + 1}</span>
+                <span>{formatClock(Math.floor(lap.lapMs / 1_000), true)}</span>
+                <span className="lap-total">{formatClock(Math.floor(lap.totalMs / 1_000), true)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
     </>
   );

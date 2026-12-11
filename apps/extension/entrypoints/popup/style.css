@@ -232,7 +232,11 @@ button:focus-visible {
   border-radius: 50%;
   background:
     radial-gradient(circle, rgba(111, 92, 223, 0.12) 0 56%, transparent 56.5%),
-    #37436b;
+    conic-gradient(
+      from -90deg,
+      #7b65f0 0 var(--timer-progress, 0%),
+      #37436b var(--timer-progress, 0%) 100%
+    );
   box-shadow: 0 0 38px rgba(103, 80, 218, 0.12), inset 0 0 20px rgba(10, 13, 25, 0.35);
 }
 
@@ -308,6 +312,46 @@ button:focus-visible {
   margin: 9px 0 0;
   color: #707994;
   font-size: 10px;
+  text-align: center;
+}
+
+.duration-picker {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  color: #8f98b1;
+  font-size: 10px;
+}
+
+.duration-picker select {
+  min-width: 112px;
+  padding: 6px 9px;
+  color: #d8d5f1;
+  border: 1px solid rgba(144, 130, 221, 0.25);
+  border-radius: 9px;
+  background: #191d32;
+  font: inherit;
+}
+
+.duration-picker select:disabled {
+  color: #747c96;
+}
+
+.timer-controls {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+}
+
+.timer-controls .primary-button {
+  width: auto;
+  flex: 1;
+}
+
+.timer-controls .secondary-button {
+  width: 78px;
 }
 
 .summary-card {
@@ -405,7 +449,9 @@ button:focus-visible {
 .stopwatch-face strong { color: #f6f5ff; font-size: 37px; font-weight: 620; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
 .stopwatch-face .timer-caption { margin-top: 3px; font-size: 9px; letter-spacing: .12em; }
 .button-row { justify-content: center; gap: 9px; }
-.button-row .primary-button { flex: 1; }
+.button-row .primary-button { width: auto; flex: 1; }
+.stop-button { min-height: 38px; padding: 0 11px; color: #e5a2b3; border: 1px solid rgba(220, 118, 149, 0.16); border-radius: 12px; background: rgba(108, 46, 68, 0.16); font-size: 11px; font-weight: 590; cursor: pointer; }
+.stop-button:hover { background: rgba(140, 56, 83, 0.25); }
 .stopwatch-card .muted-note { text-align: center; }
 
 .content-card { padding: 15px; border-radius: 17px; }
@@ -414,6 +460,10 @@ button:focus-visible {
 .quiet-count { color: #78819d; font-size: 9px; }
 .lap-placeholder { margin-top: 12px; }
 .lap-placeholder p { margin: 13px 0 1px; padding: 13px 0 3px; color: #7f88a2; border-top: 1px solid rgba(129, 142, 178, 0.1); font-size: 10px; text-align: center; }
+.lap-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.lap-list li { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 9px 1px; color: #d3d7e7; border-top: 1px solid rgba(129, 142, 178, 0.1); font-size: 10px; font-variant-numeric: tabular-nums; }
+.lap-list li span:nth-child(2) { text-align: center; }
+.lap-list .lap-total { color: #8992ad; text-align: right; }
 
 .range-row { display: flex; justify-content: center; gap: 7px; margin: 0 0 12px; }
 .range-chip { padding: 6px 13px; border-radius: 999px; font-size: 10px; }

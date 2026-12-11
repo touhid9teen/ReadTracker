@@ -9,6 +9,8 @@ import {
   StopwatchView,
   TimerView,
 } from "../../views/ReadTrackViews";
+import { useCountdownTimer } from "../../hooks/useCountdownTimer";
+import { useStopwatch } from "../../hooks/useStopwatch";
 
 type Section = "timer" | "pomodoro" | "stopwatch" | "statistics" | "history" | "settings";
 
@@ -26,6 +28,8 @@ const librarySections: { id: Section; label: string; icon: IconName }[] = [
 
 export function PopupApp() {
   const [section, setSection] = useState<Section>("timer");
+  const countdown = useCountdownTimer();
+  const stopwatch = useStopwatch();
 
   return (
     <main className="app-shell">
@@ -66,10 +70,10 @@ export function PopupApp() {
         ))}
       </nav>
 
-      <section aria-live="polite" className="view-container">
-        {section === "timer" && <TimerView />}
+      <section className="view-container">
+        {section === "timer" && <TimerView timer={countdown} />}
         {section === "pomodoro" && <PomodoroView />}
-        {section === "stopwatch" && <StopwatchView />}
+        {section === "stopwatch" && <StopwatchView stopwatch={stopwatch} />}
         {section === "statistics" && <StatisticsView />}
         {section === "history" && <HistoryView />}
         {section === "settings" && <SettingsView />}
