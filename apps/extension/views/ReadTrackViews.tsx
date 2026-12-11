@@ -7,6 +7,7 @@ import type {
 } from "../services/timer-controllers";
 import type { StoredReadingSession } from "../services/timer-state";
 import { formatClock, formatCompactDuration } from "../services/timer-format";
+import { ui } from "../components/ui";
 
 const DURATION_PRESETS = [10, 15, 20, 25, 30, 45, 60, 90, 120];
 
@@ -31,18 +32,19 @@ export function TimerView({
   return (
     <>
       <ViewHeading eyebrow="FOCUS MODE" title="Reading timer" />
-      <section aria-label="Reading timer" className="timer-card">
-        <div className="timer-orbit" style={orbitStyle}>
-          <div className="timer-orbit-inner">
-            <span className="timer-book"><Icon name="book" /></span>
-            <strong>{formatClock(timer.remainingSeconds)}</strong>
-            <span className="timer-caption">{statusLabel}</span>
+      <section aria-label="Reading timer" className={`${ui.card} ${ui.timerCard}`}>
+        <div className={ui.orbit} style={orbitStyle}>
+          <div className={ui.orbitInner}>
+            <span className={ui.bookIcon}><Icon name="book" /></span>
+            <strong className={ui.timerDigits}>{formatClock(timer.remainingSeconds)}</strong>
+            <span className={ui.caption}>{statusLabel}</span>
           </div>
         </div>
-        <label className="duration-picker">
+        <label className={ui.durationPicker}>
           <span>Session length</span>
           <select
             aria-label="Reading session length"
+            className={ui.select}
             disabled={!timer.ready || timer.status === "running" || timer.status === "paused"}
             onChange={(event) => timer.setDurationMinutes(Number(event.target.value))}
             value={timer.durationMinutes}
@@ -52,9 +54,9 @@ export function TimerView({
             ))}
           </select>
         </label>
-        <div className="timer-controls">
+        <div className={ui.controls}>
           <button
-            className="primary-button"
+            className={`${ui.primaryButton} !w-auto flex-1`}
             disabled={!timer.ready || timer.isBlocked}
             onClick={timer.status === "running" ? timer.pause : timer.start}
             type="button"
@@ -68,7 +70,7 @@ export function TimerView({
                   : "Start reading"}
           </button>
           <button
-            className="secondary-button"
+            className={`${ui.secondaryButton} !w-[78px]`}
             disabled={!timer.ready || timer.status === "idle"}
             onClick={timer.status === "running" ? timer.stop : timer.reset}
             type="button"
@@ -76,14 +78,13 @@ export function TimerView({
             {timer.status === "running" ? "End" : "Reset"}
           </button>
         </div>
-        <p className="muted-note">
+        <p className={ui.muted}>
           {timer.isBlocked
             ? "Another timer is active. End it before starting this one."
             : "Your timer keeps running when the popup closes."}
         </p>
       </section>
       <SummaryCard
-        accent="amber"
         icon="sparkle"
         label="Today's reading"
         value={todayReadingLabel}
@@ -103,17 +104,17 @@ export function PomodoroView({ pomodoro }: { pomodoro: PomodoroController }) {
   return (
     <>
       <ViewHeading eyebrow="FOCUS IN SPRINTS" title="Pomodoro" />
-      <section className={`focus-card pomodoro-card ${pomodoro.phase}`}>
-        <div className="tomato-art"><Icon name="tomato" /></div>
-        <span className="phase-badge">{phaseLabel}</span>
-        <strong className="focus-time">{formatClock(pomodoro.remainingSeconds)}</strong>
-        <div aria-label={`Focus sessions completed: ${completedInCycle} of 4`} className="focus-cycle">
+      <section className={`${ui.focusCard} ${ui.pomodoroCard}`}>
+        <div className={ui.tomato}><Icon name="tomato" /></div>
+        <span className={`${ui.phaseBadge} ${pomodoro.phase === "shortBreak" ? ui.phaseBadgeShort : ""} ${pomodoro.phase === "longBreak" ? ui.phaseBadgeLong : ""}`}>{phaseLabel}</span>
+        <strong className={`${ui.focusTime} ${ui.focusTimeCompact}`}>{formatClock(pomodoro.remainingSeconds)}</strong>
+        <div aria-label={`Focus sessions completed: ${completedInCycle} of 4`} className={ui.cycle}>
           {[0, 1, 2, 3].map((index) => (
-            <span className={index < completedInCycle ? "complete" : ""} key={index} />
+            <span className={`${ui.cycleDot} ${index < completedInCycle ? ui.cycleDotComplete : ""}`} key={index} />
           ))}
-          <span className="focus-cycle-label">{completedInCycle} of 4 focus sessions</span>
+          <span className={ui.cycleLabel}>{completedInCycle} of 4 focus sessions</span>
         </div>
-        <div className="duration-settings">
+        <div className={ui.durationSettings}>
           <DurationInput
             disabled={!pomodoro.ready || pomodoro.status !== "idle"}
             label="Focus"
@@ -136,9 +137,9 @@ export function PomodoroView({ pomodoro }: { pomodoro: PomodoroController }) {
             value={pomodoro.longBreakMinutes}
           />
         </div>
-        <div className="timer-controls pomodoro-controls">
+        <div className={`${ui.controls} ${ui.pomodoroControls}`}>
           <button
-            className="primary-button"
+            className={`${ui.primaryButton} !w-auto flex-1`}
             disabled={!pomodoro.ready || pomodoro.isBlocked}
             onClick={pomodoro.status === "running" ? pomodoro.pause : pomodoro.start}
             type="button"
@@ -150,7 +151,7 @@ export function PomodoroView({ pomodoro }: { pomodoro: PomodoroController }) {
                 : "Start focus"}
           </button>
           <button
-            className="secondary-button"
+            className={`${ui.secondaryButton} !w-[66px]`}
             disabled={!pomodoro.ready || pomodoro.status === "idle"}
             onClick={pomodoro.stop}
             type="button"
@@ -158,7 +159,7 @@ export function PomodoroView({ pomodoro }: { pomodoro: PomodoroController }) {
             End
           </button>
         </div>
-        <p className="muted-note">
+        <p className={`${ui.muted} ${ui.pomodoroNote}`}>
           {pomodoro.isBlocked
             ? "Another timer is active. End it before starting Pomodoro."
             : pomodoro.status === "running"
@@ -183,15 +184,15 @@ export function StopwatchView({ stopwatch }: { stopwatch: StopwatchController })
   return (
     <>
       <ViewHeading eyebrow="OPEN-ENDED SESSION" title="Stopwatch" />
-      <section className="stopwatch-card">
-        <div className="stopwatch-face">
-          <span className="stopwatch-icon"><Icon name="stopwatch" /></span>
-          <strong>{formatClock(elapsedSeconds, true)}</strong>
-          <span className="timer-caption">{statusLabel.toUpperCase()}</span>
+      <section className={ui.stopwatchCard}>
+        <div className={ui.stopwatchFace}>
+          <span className={ui.stopwatchIcon}><Icon name="stopwatch" /></span>
+          <strong className={ui.stopwatchDigits}>{formatClock(elapsedSeconds, true)}</strong>
+          <span className={`${ui.caption} ${ui.stopwatchCaption}`}>{statusLabel.toUpperCase()}</span>
         </div>
-        <div className="button-row">
+        <div className={ui.buttonRow}>
           <button
-            className="primary-button"
+            className={`${ui.primaryButton} !w-auto flex-1`}
             disabled={!stopwatch.ready || stopwatch.isBlocked}
             onClick={stopwatch.status === "running" ? stopwatch.pause : stopwatch.start}
             type="button"
@@ -205,38 +206,38 @@ export function StopwatchView({ stopwatch }: { stopwatch: StopwatchController })
                   : "Start"}
           </button>
           {(stopwatch.status === "running" || stopwatch.status === "paused") && (
-            <button className="secondary-button" onClick={stopwatch.addLap} type="button">Lap</button>
+            <button className={ui.secondaryButton} onClick={stopwatch.addLap} type="button">Lap</button>
           )}
           {stopwatch.status === "running" && (
-            <button className="stop-button" onClick={stopwatch.stop} type="button">Stop</button>
+            <button className={ui.stopButton} onClick={stopwatch.stop} type="button">Stop</button>
           )}
           {stopwatch.status === "paused" && (
-            <button className="stop-button" onClick={stopwatch.stop} type="button">Stop</button>
+            <button className={ui.stopButton} onClick={stopwatch.stop} type="button">Stop</button>
           )}
           {stopwatch.status === "stopped" && (
-            <button className="secondary-button" onClick={stopwatch.reset} type="button">Reset</button>
+            <button className={ui.secondaryButton} onClick={stopwatch.reset} type="button">Reset</button>
           )}
         </div>
-        <p className="muted-note">
+        <p className={ui.muted}>
           {stopwatch.isBlocked
             ? "Another timer is active. End it before starting the stopwatch."
             : "Your stopwatch and laps are saved when the popup closes."}
         </p>
       </section>
-      <section className="content-card lap-placeholder">
-        <div className="card-title-row">
+      <section className={`${ui.card} ${ui.contentCard} ${ui.lapCard}`}>
+        <div className={ui.cardTitle}>
           <h3>Lap times</h3>
-          <span className="quiet-count">{stopwatch.laps.length} {stopwatch.laps.length === 1 ? "lap" : "laps"}</span>
+          <span className={ui.quiet}>{stopwatch.laps.length} {stopwatch.laps.length === 1 ? "lap" : "laps"}</span>
         </div>
         {stopwatch.laps.length === 0 ? (
-          <p>Your laps will appear here.</p>
+          <p className={ui.lapEmpty}>Your laps will appear here.</p>
         ) : (
-          <ol className="lap-list">
+          <ol className={ui.lapList}>
             {stopwatch.laps.map((lap, index) => (
               <li key={`${lap.totalMs}-${index}`}>
                 <span>Lap {index + 1}</span>
                 <span>{formatClock(Math.floor(lap.lapMs / 1_000), true)}</span>
-                <span className="lap-total">{formatClock(Math.floor(lap.totalMs / 1_000), true)}</span>
+                <span className="text-right text-[#8992ad]">{formatClock(Math.floor(lap.totalMs / 1_000), true)}</span>
               </li>
             ))}
           </ol>
@@ -250,28 +251,28 @@ export function StatisticsView() {
   return (
     <>
       <ViewHeading eyebrow="YOUR READING RHYTHM" title="Statistics" />
-      <div className="range-row" aria-label="Statistics range">
-        <span className="range-chip selected">7 days</span>
-        <span className="range-chip">30 days</span>
-        <span className="range-chip">90 days</span>
+      <div className={ui.rangeRow} aria-label="Statistics range">
+        <span className={`${ui.rangeChip} ${ui.rangeChipActive}`}>7 days</span>
+        <span className={ui.rangeChip}>30 days</span>
+        <span className={ui.rangeChip}>90 days</span>
       </div>
-      <div className="stats-grid">
+      <div className={ui.statsGrid}>
         <MetricCard icon="timer" label="Reading time" value="—" />
         <MetricCard icon="book" label="Sessions" value="0" />
         <MetricCard icon="target" label="Current streak" value="—" />
         <MetricCard icon="chart" label="Daily goal" value="Not set" />
       </div>
-      <section className="content-card chart-placeholder">
-        <div className="card-title-row"><h3>Reading activity</h3><span className="quiet-count">This week</span></div>
-        <div className="empty-chart" aria-hidden="true">
+      <section className={`${ui.card} ${ui.contentCard} ${ui.chart}`}>
+        <div className={ui.cardTitle}><h3>Reading activity</h3><span className={ui.quiet}>This week</span></div>
+        <div className={ui.emptyChart} aria-hidden="true">
           {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => (
-            <div className="chart-day" key={`${day}-${index}`}>
-              <span className="chart-track" />
+            <div className={ui.chartDay} key={`${day}-${index}`}>
+              <span className={ui.chartTrack} />
               <span>{day}</span>
             </div>
           ))}
         </div>
-        <p>Complete a reading session to see your activity here.</p>
+        <p className="m-0 text-center text-[9px] text-[#7f88a1]">Complete a reading session to see your activity here.</p>
       </section>
     </>
   );
@@ -281,19 +282,19 @@ export function HistoryView({ sessions }: { sessions: StoredReadingSession[] }) 
   return (
     <>
       <ViewHeading eyebrow="YOUR READING LOG" title="History" />
-      <section className="content-card history-card">
-        <div className="card-title-row">
+      <section className={`${ui.card} ${ui.contentCard} ${ui.historyCard}`}>
+        <div className={ui.cardTitle}>
           <h3>Recent sessions</h3>
-          <span className="quiet-count">{sessions.length} {sessions.length === 1 ? "entry" : "entries"}</span>
+          <span className={ui.quiet}>{sessions.length} {sessions.length === 1 ? "entry" : "entries"}</span>
         </div>
         {sessions.length === 0 ? (
-          <div className="empty-state">
-            <span className="empty-icon"><Icon name="history" /></span>
-            <h3>No reading sessions yet</h3>
-            <p>Your completed timer, Pomodoro, and stopwatch sessions will show up here.</p>
+          <div className={ui.emptyState}>
+            <span className={ui.emptyIcon}><Icon name="history" /></span>
+            <h3 className={ui.emptyTitle}>No reading sessions yet</h3>
+            <p className={ui.emptyText}>Your completed timer, Pomodoro, and stopwatch sessions will show up here.</p>
           </div>
         ) : (
-          <ol className="history-list">
+          <ol className={ui.historyList}>
             {sessions.map((session) => {
               const modeLabel =
                 session.mode === "timer"
@@ -307,12 +308,12 @@ export function HistoryView({ sessions }: { sessions: StoredReadingSession[] }) 
 
               return (
                 <li key={session.id}>
-                  <span className="history-session-icon"><Icon name={modeIcon} /></span>
-                  <span className="history-session-copy">
+                  <span className={ui.historyIcon}><Icon name={modeIcon} /></span>
+                  <span className={ui.historyCopy}>
                     <strong>{modeLabel}</strong>
                     <span>{formatCompactDuration(session.durationSeconds)}</span>
                   </span>
-                  <time dateTime={endedAt.toISOString()}>
+                  <time className={ui.historyTime} dateTime={endedAt.toISOString()}>
                     {endedAt.toLocaleString(undefined, {
                       month: "short",
                       day: "numeric",
@@ -334,7 +335,7 @@ export function SettingsView({ pomodoro }: { pomodoro: PomodoroController }) {
   return (
     <>
       <ViewHeading eyebrow="MAKE IT YOURS" title="Settings" />
-      <section className="settings-card">
+      <section className={ui.settingsCard}>
         <SettingRow icon="target" label="Daily reading goal" value="Not set" />
         <SettingRow icon="tomato" label="Focus duration" value={`${pomodoro.focusMinutes} min`} />
         <SettingRow icon="timer" label="Short break" value={`${pomodoro.shortBreakMinutes} min`} />
@@ -342,53 +343,51 @@ export function SettingsView({ pomodoro }: { pomodoro: PomodoroController }) {
         <SettingRow icon="bell" label="Notifications" value="Enabled" />
         <SettingRow icon="cloud" label="Cloud sync" value="Sign-in required" />
       </section>
-      <p className="settings-note">Preferences will be editable in a later update.</p>
+      <p className={ui.settingsNote}>Preferences will be editable in a later update.</p>
     </>
   );
 }
 
 function ViewHeading({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
-    <div className="view-heading">
-      <span>{eyebrow}</span>
-      <h2>{title}</h2>
+    <div className={ui.heading}>
+      <span className={ui.eyebrow}>{eyebrow}</span>
+      <h2 className={ui.title}>{title}</h2>
     </div>
   );
 }
 
 function SummaryCard({
-  accent,
   icon,
   label,
   value,
 }: {
-  accent: "amber";
   icon: IconName;
   label: string;
   value: string;
 }) {
   return (
-    <section className="summary-card">
-      <span className={`summary-icon ${accent}`}><Icon name={icon} /></span>
-      <span className="summary-copy"><span>{label}</span><strong>{value}</strong></span>
-      <span aria-hidden="true" className="summary-bars"><i /><i /><i /><i /></span>
+    <section className={`${ui.card} ${ui.summary}`}>
+      <span className={ui.summaryIcon}><Icon name={icon} /></span>
+      <span className={ui.summaryCopy}><span>{label}</span><strong>{value}</strong></span>
+      <span aria-hidden="true" className={ui.summaryBars}><i /><i /><i /><i /></span>
     </section>
   );
 }
 
 function TipCard({ children }: { children: string }) {
   return (
-    <aside className="tip-card">
-      <span className="tip-icon"><Icon name="sparkle" /></span>
-      <p>{children}</p>
+    <aside className={ui.tip}>
+      <span className={ui.tipIcon}><Icon name="sparkle" /></span>
+      <p className={ui.tipText}>{children}</p>
     </aside>
   );
 }
 
 function MetricCard({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
-    <section className="metric-card">
-      <span className="metric-icon"><Icon name={icon} /></span>
+    <section className={ui.metricCard}>
+      <span className={ui.metricIcon}><Icon name={icon} /></span>
       <span>{label}</span>
       <strong>{value}</strong>
     </section>
@@ -397,10 +396,10 @@ function MetricCard({ icon, label, value }: { icon: IconName; label: string; val
 
 function SettingRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
-    <div className="setting-row">
-      <span className="setting-icon"><Icon name={icon} /></span>
-      <span className="setting-label">{label}</span>
-      <span className="setting-value">{value}</span>
+    <div className={ui.settingRow}>
+      <span className={ui.settingIcon}><Icon name={icon} /></span>
+      <span className={ui.settingLabel}>{label}</span>
+      <span className={ui.settingValue}>{value}</span>
     </div>
   );
 }
@@ -436,9 +435,9 @@ function DurationInput({
   }
 
   return (
-    <label className="duration-field">
+    <label className={ui.durationField}>
       <span>{label}</span>
-      <div className="duration-input-wrap">
+      <div className={ui.durationInputWrap}>
         <input
           disabled={disabled}
           max={max}

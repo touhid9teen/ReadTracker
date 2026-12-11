@@ -1,12 +1,13 @@
 import { Icon } from "./Icon";
+import { ui } from "./ui";
 
 export function Brand() {
   return (
-    <div className="brand-lockup">
-      <span aria-hidden="true" className="brand-mark">
+    <div className={ui.brand}>
+      <span aria-hidden="true" className={ui.brandMark}>
         <Icon name="book" />
       </span>
-      <span className="brand-name">ReadTrack</span>
+      <span className={ui.brandName}>ReadTrack</span>
     </div>
   );
 }
