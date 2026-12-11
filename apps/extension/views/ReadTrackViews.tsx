@@ -2,6 +2,13 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { AnalyticsRange } from "@readtrack/shared";
 import { Icon, type IconName } from "../components/Icon";
 import { getReadingAnalytics, type ReadingAnalytics } from "../services/analytics-client";
+import { readAuthToken } from "../services/auth-client";
+import {
+  DEFAULT_USER_SETTINGS,
+  loadUserSettings,
+  saveUserSettings,
+} from "../services/user-settings";
+import type { UserSettingsInput } from "@readtrack/shared";
 import type {
   CountdownController,
   PomodoroController,
@@ -451,19 +458,122 @@ export function HistoryView({ sessions }: { sessions: StoredReadingSession[] }) 
   );
 }
 
-export function SettingsView({ pomodoro }: { pomodoro: PomodoroController }) {
+export function SettingsView({ pomodoro, userId }: { pomodoro: PomodoroController; userId: string | null }) {
+  const [settings, setSettings] = useState<UserSettingsInput>(DEFAULT_USER_SETTINGS);
+  const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const canChangePomodoro = pomodoro.ready && pomodoro.status === "idle";
+
+  useEffect(() => {
+    let active = true;
+    setReady(false);
+    setSaveMessage(null);
+    void readAuthToken().then((token) => loadUserSettings(userId ? token : null, userId)).then((result) => {
+      if (!active) return;
+      setSettings(result.settings);
+      setReady(true);
+      setSaveMessage(userId
+        ? result.synced ? "Settings loaded from your account." : "Using settings saved on this device."
+        : "Settings are saved on this device.");
+      if (pomodoro.status === "idle") {
+        if (pomodoro.focusMinutes !== result.settings.pomodoroDuration) pomodoro.setFocusMinutes(result.settings.pomodoroDuration);
+        if (pomodoro.shortBreakMinutes !== result.settings.shortBreakDuration) pomodoro.setShortBreakMinutes(result.settings.shortBreakDuration);
+        if (pomodoro.longBreakMinutes !== result.settings.longBreakDuration) pomodoro.setLongBreakMinutes(result.settings.longBreakDuration);
+      }
+    }).catch(() => {
+      if (active) {
+        setSettings(DEFAULT_USER_SETTINGS);
+        setReady(true);
+        setSaveMessage("Using default settings.");
+      }
+    });
+    return () => { active = false; };
+  }, [userId]);
+
+  async function save() {
+    setSaving(true);
+    setSaveMessage(null);
+    try {
+      const token = userId ? await readAuthToken() : null;
+      const result = await saveUserSettings({
+        ...settings,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      }, token, userId);
+      setSettings(result.settings);
+      if (pomodoro.status === "idle") {
+        pomodoro.setFocusMinutes(result.settings.pomodoroDuration);
+        pomodoro.setShortBreakMinutes(result.settings.shortBreakDuration);
+        pomodoro.setLongBreakMinutes(result.settings.longBreakDuration);
+      }
+      setSaveMessage(result.synced ? "Settings saved and synced." : userId ? "Saved on this device. Sign in or reconnect to sync." : "Settings saved on this device.");
+    } catch {
+      setSaveMessage("Could not save settings. Check the values and try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function update<K extends keyof UserSettingsInput>(key: K, value: UserSettingsInput[K]) {
+    setSettings((current) => ({ ...current, [key]: value }));
+    setSaveMessage("Unsaved changes");
+  }
+
   return (
     <>
       <ViewHeading eyebrow="MAKE IT YOURS" title="Settings" />
-      <section className="rounded-[17px] border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] px-[13px] py-[5px] shadow-[0_12px_30px_rgba(0,0,0,0.12)]">
-        <SettingRow icon="target" label="Daily reading goal" value="Not set" />
-        <SettingRow icon="tomato" label="Focus duration" value={`${pomodoro.focusMinutes} min`} />
-        <SettingRow icon="timer" label="Short break" value={`${pomodoro.shortBreakMinutes} min`} />
-        <SettingRow icon="timer" label="Long break" value={`${pomodoro.longBreakMinutes} min`} />
-        <SettingRow icon="bell" label="Notifications" value="Enabled" />
-        <SettingRow icon="cloud" label="Cloud sync" value="Sign-in required" />
+      <section className="rounded-[17px] border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] p-[13px] shadow-[0_12px_30px_rgba(0,0,0,0.12)]">
+        <label className="block border-b border-[rgba(132,143,176,0.1)] pb-3">
+          <span className="flex items-center justify-between text-[10px] font-medium text-[#d5d8e6]">
+            <span className="flex items-center gap-2"><Icon name="target" className="size-4 text-[#a995ff]" /> Daily reading goal</span>
+            <strong className="text-[#cfc5ff]">{formatCompactDuration(settings.dailyGoalMinutes * 60)}</strong>
+          </span>
+          <input
+            aria-label="Daily reading goal in minutes"
+            className="mt-3 h-1.5 w-full cursor-pointer accent-[#8a6ff0] disabled:opacity-50"
+            disabled={!ready || saving}
+            max={1_440}
+            min={15}
+            onChange={(event) => update("dailyGoalMinutes", Number(event.target.value))}
+            step={15}
+            type="range"
+            value={Math.max(15, Math.min(1_440, settings.dailyGoalMinutes))}
+          />
+          <span className="mt-1 flex justify-between text-[8px] text-[#6f7893]"><span>15 min</span><span>24 hours</span></span>
+        </label>
+
+        <div className="grid grid-cols-3 gap-2 border-b border-[rgba(132,143,176,0.1)] py-3">
+          <DurationInput label="Focus" max={120} disabled={!ready || !canChangePomodoro || saving} onChange={(value) => update("pomodoroDuration", value)} value={settings.pomodoroDuration} />
+          <DurationInput label="Short break" max={120} disabled={!ready || !canChangePomodoro || saving} onChange={(value) => update("shortBreakDuration", value)} value={settings.shortBreakDuration} />
+          <DurationInput label="Long break" max={120} disabled={!ready || !canChangePomodoro || saving} onChange={(value) => update("longBreakDuration", value)} value={settings.longBreakDuration} />
+        </div>
+
+        <div className="flex min-h-[45px] items-center justify-between border-b border-[rgba(132,143,176,0.1)]">
+          <span className="flex items-center gap-2 text-[10px] text-[#d5d8e6]"><Icon name="bell" className="size-4 text-[#a995ff]" /> Notifications</span>
+          <button
+            aria-checked={settings.notificationsEnabled}
+            aria-label="Pomodoro notifications"
+            className={`relative h-[19px] w-[34px] rounded-full transition-colors ${settings.notificationsEnabled ? "bg-[#765ce8]" : "bg-[#3b435a]"}`}
+            disabled={!ready || saving}
+            onClick={() => update("notificationsEnabled", !settings.notificationsEnabled)}
+            role="switch"
+            type="button"
+          >
+            <span className={`absolute top-[3px] size-[13px] rounded-full bg-white transition-transform ${settings.notificationsEnabled ? "translate-x-[18px]" : "translate-x-[3px]"}`} />
+          </button>
+        </div>
+
+        <button
+          className="mt-3 min-h-9 w-full rounded-xl bg-[linear-gradient(105deg,#684ce3,#566fe7)] text-[11px] font-semibold text-white transition-opacity disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+          disabled={!ready || saving}
+          onClick={() => void save()}
+          type="button"
+        >
+          {saving ? "Saving…" : "Save changes"}
+        </button>
       </section>
-      <p className="mx-[3px] mt-[11px] text-center text-[9px] text-[#707994]">Preferences will be editable in a later update.</p>
+      <p aria-live="polite" className="mx-[3px] mt-[9px] text-center text-[9px] text-[#8b94ad]">{saveMessage ?? " "}</p>
+      {!canChangePomodoro && pomodoro.status !== "idle" && <p className="m-0 text-center text-[9px] text-[#707994]">Pause or end Pomodoro before changing its durations.</p>}
     </>
   );
 }
@@ -511,16 +621,6 @@ function MetricCard({ icon, label, value }: { icon: IconName; label: string; val
       <span>{label}</span>
       <strong>{value}</strong>
     </section>
-  );
-}
-
-function SettingRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
-  return (
-    <div className="flex min-h-[52px] items-center gap-[10px] border-b border-[rgba(132,143,176,0.1)] last:border-b-0">
-      <span className="grid size-7 shrink-0 place-items-center rounded-[9px] bg-[rgba(130,105,239,0.11)] text-[#a995ff] [&_svg]:size-[15px]"><Icon name={icon} /></span>
-      <span className="min-w-0 text-[10px] text-[#d5d8e6]">{label}</span>
-      <span className="ml-auto text-right text-[9px] text-[#8f98b1]">{value}</span>
-    </div>
   );
 }
 

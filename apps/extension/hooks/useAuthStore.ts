@@ -6,6 +6,7 @@ import {
   signInWithOAuth,
   type AuthUser,
 } from "../services/auth-client";
+import { loadUserSettings } from "../services/user-settings";
 
 export interface AuthStore {
   user: AuthUser | null;
@@ -26,6 +27,7 @@ export function useAuthStore(): AuthStore {
         if (token) {
           try {
             const currentUser = await getCurrentUser(token);
+            await loadUserSettings(token, currentUser.id);
             if (mounted) setUser(currentUser);
           } catch {
             await clearAuthToken();
@@ -43,11 +45,14 @@ export function useAuthStore(): AuthStore {
 
   const signIn = useCallback(async () => {
     const signedInUser = await signInWithOAuth();
+    const token = await readAuthToken();
+    await loadUserSettings(token, signedInUser.id).catch(() => undefined);
     setUser(signedInUser);
   }, []);
 
   const signOut = useCallback(async () => {
     await clearAuthToken();
+    await loadUserSettings(null, null).catch(() => undefined);
     setUser(null);
   }, []);
 

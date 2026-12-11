@@ -41,6 +41,8 @@ Signed-in extensions sync completed timer, stopwatch, and Pomodoro sessions to `
 
 `GET /api/analytics?range=7d&timeZone=Asia%2FDhaka` returns daily totals for a 7, 30, or 90 day range, plus session count, current streak, and daily goal. The extension displays these account statistics in its Statistics tab and uses local session data while signed out or offline.
 
+`GET /api/settings` and `PATCH /api/settings` read and update the authenticated user's daily goal, Pomodoro durations, notification preference, and time zone. The extension saves settings locally and queues account sync if the API is temporarily unavailable.
+
 Stop PostgreSQL with `docker compose down`; its named volume keeps the local database for the next run.
 
 Prisma Client is generated automatically when starting, building, or typechecking the API. Use `npm run db:studio --workspace @readtrack/api` to inspect local data.

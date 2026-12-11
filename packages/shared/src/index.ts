@@ -28,3 +28,13 @@ export type CreateReadingSessionsInput = z.infer<typeof createReadingSessionsSch
 
 export const analyticsRangeSchema = z.enum(["7d", "30d", "90d"]);
 export type AnalyticsRange = z.infer<typeof analyticsRangeSchema>;
+
+export const userSettingsSchema = z.object({
+  dailyGoalMinutes: z.number().int().min(1).max(1_440),
+  pomodoroDuration: z.number().int().min(1).max(120),
+  shortBreakDuration: z.number().int().min(1).max(120),
+  longBreakDuration: z.number().int().min(1).max(120),
+  notificationsEnabled: z.boolean(),
+  timeZone: z.string().trim().min(1).max(64),
+});
+export type UserSettingsInput = z.infer<typeof userSettingsSchema>;

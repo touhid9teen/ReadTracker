@@ -6,6 +6,7 @@ import {
   TIMER_INITIALIZE_KIND,
   TIMER_MESSAGE_KIND,
   TIMER_STATE_KEY,
+  USER_SETTINGS_STORAGE_KEY,
   type PersistedPomodoro,
   type PersistedTimerState,
   type PomodoroPhase,
@@ -563,6 +564,14 @@ async function syncTimerAlarm(state: PersistedTimerState) {
 }
 
 async function showPomodoroNotification(completedPhase: PomodoroPhase, nextPhase: PomodoroPhase) {
+  try {
+    const stored = await browser.storage.local.get(USER_SETTINGS_STORAGE_KEY);
+    const userSettings = stored[USER_SETTINGS_STORAGE_KEY] as { notificationsEnabled?: boolean } | undefined;
+    if (userSettings?.notificationsEnabled === false) return;
+  } catch {
+    // Keep the existing default notification behavior if local settings are unavailable.
+  }
+
   const title = completedPhase === "focus" ? "Focus session complete" : "Break complete";
   const message =
     nextPhase === "focus"

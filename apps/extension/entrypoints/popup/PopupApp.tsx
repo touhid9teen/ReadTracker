@@ -129,7 +129,7 @@ export function PopupApp() {
           />
         )}
         {section === "history" && <HistoryView sessions={historySessions} />}
-        {section === "settings" && <SettingsView pomodoro={pomodoro} />}
+        {section === "settings" && <SettingsView pomodoro={pomodoro} userId={auth.user?.id ?? null} />}
         {section === "account" && <AccountView auth={auth} />}
       </section>
 

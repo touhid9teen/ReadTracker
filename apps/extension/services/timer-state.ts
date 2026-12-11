@@ -86,6 +86,7 @@ export const TIMER_STATE_KEY = "readtrack.timer-state";
 export const TIMER_ALARM_NAME = "readtrack.active-timer-deadline";
 export const TIMER_MESSAGE_KIND = "readtrack/timer-action";
 export const TIMER_INITIALIZE_KIND = "readtrack/timer-initialize";
+export const USER_SETTINGS_STORAGE_KEY = "readtrack.user-settings";
 export const MAX_SAVED_SESSIONS = 500;
 
 export function createInitialTimerState(): PersistedTimerState {
