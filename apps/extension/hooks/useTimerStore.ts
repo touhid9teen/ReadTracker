@@ -59,9 +59,9 @@ export function useTimerStore(): TimerStore {
   }, []);
 
   const hasRunningTimer =
-    (state.activeTimer === "countdown" && state.countdown.status === "running") ||
-    (state.activeTimer === "stopwatch" && state.stopwatch.status === "running") ||
-    (state.activeTimer === "pomodoro" && state.pomodoro.status === "running");
+    state.countdown.status === "running" ||
+    state.stopwatch.status === "running" ||
+    state.pomodoro.status === "running";
 
   useEffect(() => {
     if (!hasRunningTimer) return;

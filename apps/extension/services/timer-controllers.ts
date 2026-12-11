@@ -12,7 +12,6 @@ export interface CountdownController {
   remainingSeconds: number;
   status: CountdownStatus;
   ready: boolean;
-  isBlocked: boolean;
   setDurationMinutes: (minutes: number) => void;
   start: () => void;
   pause: () => void;
@@ -25,7 +24,6 @@ export interface StopwatchController {
   laps: StoredLap[];
   status: StopwatchStatus;
   ready: boolean;
-  isBlocked: boolean;
   start: () => void;
   pause: () => void;
   stop: () => void;
@@ -42,7 +40,6 @@ export interface PomodoroController {
   status: PomodoroStatus;
   remainingSeconds: number;
   ready: boolean;
-  isBlocked: boolean;
   setFocusMinutes: (minutes: number) => void;
   setShortBreakMinutes: (minutes: number) => void;
   setLongBreakMinutes: (minutes: number) => void;
@@ -54,7 +51,7 @@ export interface PomodoroController {
 
 export function createCountdownController(store: TimerStore): CountdownController {
   const { countdown } = store.state;
-  const isRunning = store.state.activeTimer === "countdown" && countdown.status === "running";
+  const isRunning = countdown.status === "running";
   const remainingMs =
     isRunning && countdown.deadlineMs !== null
       ? Math.max(0, countdown.deadlineMs - store.nowMs)
@@ -65,7 +62,6 @@ export function createCountdownController(store: TimerStore): CountdownControlle
     remainingSeconds: Math.ceil(remainingMs / 1_000),
     status: countdown.status,
     ready: store.ready,
-    isBlocked: store.state.activeTimer !== null && store.state.activeTimer !== "countdown",
     setDurationMinutes: (minutes) => void store.dispatch({ type: "countdown/set-duration", minutes }),
     start: () => void store.dispatch({ type: "countdown/start" }),
     pause: () => void store.dispatch({ type: "countdown/pause" }),
@@ -76,7 +72,7 @@ export function createCountdownController(store: TimerStore): CountdownControlle
 
 export function createStopwatchController(store: TimerStore): StopwatchController {
   const { stopwatch } = store.state;
-  const isRunning = store.state.activeTimer === "stopwatch" && stopwatch.status === "running";
+  const isRunning = stopwatch.status === "running";
   const elapsedMs =
     isRunning && stopwatch.startedAtMs !== null
       ? stopwatch.elapsedMs + Math.max(0, store.nowMs - stopwatch.startedAtMs)
@@ -87,7 +83,6 @@ export function createStopwatchController(store: TimerStore): StopwatchControlle
     laps: stopwatch.laps,
     status: stopwatch.status,
     ready: store.ready,
-    isBlocked: store.state.activeTimer !== null && store.state.activeTimer !== "stopwatch",
     start: () => void store.dispatch({ type: "stopwatch/start" }),
     pause: () => void store.dispatch({ type: "stopwatch/pause" }),
     stop: () => void store.dispatch({ type: "stopwatch/stop" }),
@@ -98,7 +93,7 @@ export function createStopwatchController(store: TimerStore): StopwatchControlle
 
 export function createPomodoroController(store: TimerStore): PomodoroController {
   const { pomodoro } = store.state;
-  const isRunning = store.state.activeTimer === "pomodoro" && pomodoro.status === "running";
+  const isRunning = pomodoro.status === "running";
   const remainingMs =
     isRunning && pomodoro.deadlineMs !== null
       ? Math.max(0, pomodoro.deadlineMs - store.nowMs)
@@ -113,7 +108,6 @@ export function createPomodoroController(store: TimerStore): PomodoroController 
     status: pomodoro.status,
     remainingSeconds: Math.ceil(remainingMs / 1_000),
     ready: store.ready,
-    isBlocked: store.state.activeTimer !== null && store.state.activeTimer !== "pomodoro",
     setFocusMinutes: (minutes) => void store.dispatch({ type: "pomodoro/set-focus", minutes }),
     setShortBreakMinutes: (minutes) =>
       void store.dispatch({ type: "pomodoro/set-short-break", minutes }),

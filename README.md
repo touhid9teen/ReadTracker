@@ -64,6 +64,16 @@ Build either workspace with `npm run build:extension` or `npm run build:api`.
 
 Deploy the Next.js API to an HTTPS origin with PostgreSQL first. Set the API's `AUTH_URL` to that origin, configure production OAuth callbacks as `https://YOUR_API_ORIGIN/api/auth/callback/google` and `/api/auth/callback/github`, and set the matching provider secrets in the API environment.
 
+The API has a standalone Next.js Docker image for self-hosting:
+
+```sh
+npm run db:deploy --workspace @readtrack/api
+docker build -f apps/api/Dockerfile -t readtrack-api .
+docker run --env-file apps/api/.env -p 3001:3001 readtrack-api
+```
+
+Before starting the container, set `DATABASE_URL` to a production PostgreSQL URL and configure `AUTH_SECRET`, `AUTH_URL`, Google/GitHub credentials, and the published extension redirect URL in the runtime environment. The database migration command must use the same production `DATABASE_URL` as the API.
+
 Create `apps/extension/.env.production.local` with the public API origin:
 
 ```dotenv

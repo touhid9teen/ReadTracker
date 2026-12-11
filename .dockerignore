@@ -1,0 +1,10 @@
+.git
+node_modules
+**/node_modules
+**/.next
+**/.output
+**/dist
+**/coverage
+**/.env
+**/.env.*
+*.log

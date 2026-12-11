@@ -12,7 +12,6 @@ import {
   type PomodoroPhase,
   type TimerAction,
   type TimerActionMessage,
-  type TimerMode,
   type TimerInitializeMessage,
   type StoredReadingSession,
 } from "./timer-state";
@@ -83,10 +82,6 @@ async function readTimerState(): Promise<PersistedTimerState> {
 
 async function writeTimerState(state: PersistedTimerState) {
   await browser.storage.local.set({ [TIMER_STATE_KEY]: state });
-}
-
-function isAnotherTimerActive(state: PersistedTimerState, requested: TimerMode) {
-  return state.activeTimer !== null && state.activeTimer !== requested;
 }
 
 function isValidDuration(minutes: number) {
@@ -192,7 +187,9 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
   switch (action.type) {
     case "countdown/set-duration": {
       if (!isValidDuration(action.minutes)) return { ok: false, reason: "invalid_duration" };
-      if (state.activeTimer === "countdown") return { ok: false, reason: "timer_is_active" };
+      if (state.countdown.status === "running" || state.countdown.status === "paused") {
+        return { ok: false, reason: "timer_is_active" };
+      }
       nextState = {
         ...state,
         countdown: {
@@ -207,10 +204,6 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "countdown/start": {
-      if (isAnotherTimerActive(state, "countdown")) {
-        reason = "another_timer_is_active";
-        break;
-      }
       if (state.countdown.status === "running") break;
       const isResume = state.countdown.status === "paused";
       const remainingMs = isResume
@@ -230,7 +223,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "countdown/pause": {
-      if (state.activeTimer !== "countdown" || state.countdown.status !== "running") break;
+      if (state.countdown.status !== "running") break;
       const remainingMs = Math.max(0, (state.countdown.deadlineMs ?? nowMs) - nowMs);
       nextState = {
         ...state,
@@ -239,7 +232,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "countdown/stop": {
-      if (state.activeTimer !== "countdown") break;
+      if (state.countdown.status !== "running" && state.countdown.status !== "paused") break;
       const remainingMs =
         state.countdown.status === "running"
           ? Math.max(0, (state.countdown.deadlineMs ?? nowMs) - nowMs)
@@ -254,7 +247,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       );
       nextState = {
         ...state,
-        activeTimer: null,
+        activeTimer: state.activeTimer === "countdown" ? null : state.activeTimer,
         sessions: appendSession(state, session),
         countdown: {
           ...state.countdown,
@@ -268,7 +261,8 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
     }
     case "countdown/reset": {
       if (
-        state.activeTimer === "countdown" ||
+        state.countdown.status === "running" ||
+        state.countdown.status === "paused" ||
         state.countdown.status === "stopped" ||
         state.countdown.status === "finished"
       ) {
@@ -287,10 +281,6 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "stopwatch/start": {
-      if (isAnotherTimerActive(state, "stopwatch")) {
-        reason = "another_timer_is_active";
-        break;
-      }
       if (state.stopwatch.status === "running") break;
       const isResume = state.stopwatch.status === "paused";
       nextState = {
@@ -308,7 +298,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "stopwatch/pause": {
-      if (state.activeTimer !== "stopwatch" || state.stopwatch.status !== "running") break;
+      if (state.stopwatch.status !== "running") break;
       const elapsedMs =
         state.stopwatch.elapsedMs + Math.max(0, nowMs - (state.stopwatch.startedAtMs ?? nowMs));
       nextState = {
@@ -318,7 +308,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "stopwatch/stop": {
-      if (state.activeTimer !== "stopwatch") break;
+      if (state.stopwatch.status !== "running" && state.stopwatch.status !== "paused") break;
       const elapsedMs =
         state.stopwatch.status === "running"
           ? state.stopwatch.elapsedMs + Math.max(0, nowMs - (state.stopwatch.startedAtMs ?? nowMs))
@@ -332,7 +322,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       );
       nextState = {
         ...state,
-        activeTimer: null,
+        activeTimer: state.activeTimer === "stopwatch" ? null : state.activeTimer,
         sessions: appendSession(state, session),
         stopwatch: {
           ...state.stopwatch,
@@ -345,7 +335,11 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "stopwatch/reset": {
-      if (state.activeTimer === "stopwatch" || state.stopwatch.status === "stopped") {
+      if (
+        state.stopwatch.status === "running" ||
+        state.stopwatch.status === "paused" ||
+        state.stopwatch.status === "stopped"
+      ) {
         nextState = {
           ...state,
           activeTimer: state.activeTimer === "stopwatch" ? null : state.activeTimer,
@@ -361,7 +355,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "stopwatch/lap": {
-      if (state.activeTimer !== "stopwatch" || state.stopwatch.status === "stopped") break;
+      if (state.stopwatch.status === "idle" || state.stopwatch.status === "stopped") break;
       const elapsedMs =
         state.stopwatch.status === "running"
           ? state.stopwatch.elapsedMs + Math.max(0, nowMs - (state.stopwatch.startedAtMs ?? nowMs))
@@ -381,7 +375,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
     case "pomodoro/set-short-break":
     case "pomodoro/set-long-break": {
       if (!isValidDuration(action.minutes)) return { ok: false, reason: "invalid_duration" };
-      if (state.activeTimer === "pomodoro") return { ok: false, reason: "timer_is_active" };
+      if (state.pomodoro.status !== "idle") return { ok: false, reason: "timer_is_active" };
       const field =
         action.type === "pomodoro/set-focus"
           ? "focusMinutes"
@@ -396,10 +390,6 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "pomodoro/start": {
-      if (isAnotherTimerActive(state, "pomodoro")) {
-        reason = "another_timer_is_active";
-        break;
-      }
       if (state.pomodoro.status === "running") break;
       const isResume = state.pomodoro.status === "paused";
       const remainingMs = isResume
@@ -421,7 +411,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "pomodoro/pause": {
-      if (state.activeTimer !== "pomodoro" || state.pomodoro.status !== "running") break;
+      if (state.pomodoro.status !== "running") break;
       const remainingMs = Math.max(0, (state.pomodoro.deadlineMs ?? nowMs) - nowMs);
       nextState = {
         ...state,
@@ -430,7 +420,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       break;
     }
     case "pomodoro/stop": {
-      if (state.activeTimer !== "pomodoro") break;
+      if (state.pomodoro.status === "idle") break;
       const remainingMs =
         state.pomodoro.status === "running"
           ? Math.max(0, (state.pomodoro.deadlineMs ?? nowMs) - nowMs)
@@ -448,7 +438,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
       const pomodoro = createInitialTimerState().pomodoro;
       nextState = {
         ...state,
-        activeTimer: null,
+        activeTimer: state.activeTimer === "pomodoro" ? null : state.activeTimer,
         sessions: appendSession(state, partialFocus),
         pomodoro: { ...pomodoro, focusMinutes: state.pomodoro.focusMinutes, remainingMs: state.pomodoro.focusMinutes * 60_000 },
       };
@@ -474,7 +464,7 @@ async function finishCountdown(state: PersistedTimerState, nowMs: number) {
   );
   const nextState: PersistedTimerState = {
     ...state,
-    activeTimer: null,
+    activeTimer: state.activeTimer === "countdown" ? null : state.activeTimer,
     sessions: appendSession(state, session),
     countdown: {
       ...countdown,
@@ -485,82 +475,62 @@ async function finishCountdown(state: PersistedTimerState, nowMs: number) {
     },
   };
   await writeTimerState(nextState);
+  return nextState;
+}
+
+async function runExpiredTimers(state: PersistedTimerState, nowMs: number) {
+  let nextState = state;
+  let completedPomodoro: { completedPhase: PomodoroPhase; nextPhase: PomodoroPhase } | null = null;
+
+  if (
+    nextState.countdown.status === "running" &&
+    (nextState.countdown.deadlineMs ?? Infinity) <= nowMs
+  ) {
+    nextState = await finishCountdown(nextState, nowMs);
+  }
+
+  if (
+    nextState.pomodoro.status === "running" &&
+    (nextState.pomodoro.deadlineMs ?? Infinity) <= nowMs
+  ) {
+    const transition = transitionPomodoro(nextState, nowMs, nextState.pomodoro.deadlineMs ?? nowMs);
+    nextState = transition.state;
+    await writeTimerState(nextState);
+    completedPomodoro = {
+      completedPhase: transition.completedPhase,
+      nextPhase: transition.nextPhase,
+    };
+  }
+
   await syncTimerAlarm(nextState);
+
+  if (completedPomodoro) {
+    await showPomodoroNotification(completedPomodoro.completedPhase, completedPomodoro.nextPhase);
+  }
+
+  return nextState;
 }
 
 async function handleTimerAlarm() {
-  const state = await readTimerState();
-  const nowMs = Date.now();
-
-  if (state.activeTimer === "countdown" && state.countdown.status === "running") {
-    if ((state.countdown.deadlineMs ?? 0) > nowMs) {
-      await syncTimerAlarm(state);
-      return;
-    }
-    await finishCountdown(state, nowMs);
-    return;
-  }
-
-  if (state.activeTimer === "pomodoro" && state.pomodoro.status === "running") {
-    const deadlineMs = state.pomodoro.deadlineMs ?? 0;
-    if (deadlineMs > nowMs) {
-      await syncTimerAlarm(state);
-      return;
-    }
-
-    const transition = transitionPomodoro(state, nowMs, deadlineMs);
-    await writeTimerState(transition.state);
-    await syncTimerAlarm(transition.state);
-    await showPomodoroNotification(transition.completedPhase, transition.nextPhase);
-    return;
-  }
-
-  await browser.alarms.clear(TIMER_ALARM_NAME);
+  await runExpiredTimers(await readTimerState(), Date.now());
 }
 
 async function recoverTimerState() {
-  const state = await readTimerState();
-  const nowMs = Date.now();
-
-  if (state.activeTimer === "countdown" && state.countdown.status === "running") {
-    if ((state.countdown.deadlineMs ?? 0) <= nowMs) {
-      await finishCountdown(state, nowMs);
-      return;
-    }
-    await syncTimerAlarm(state);
-    return;
-  }
-
-  if (state.activeTimer === "pomodoro" && state.pomodoro.status === "running") {
-    const deadlineMs = state.pomodoro.deadlineMs ?? 0;
-    if (deadlineMs <= nowMs) {
-      const transition = transitionPomodoro(state, nowMs, deadlineMs);
-      await writeTimerState(transition.state);
-      await syncTimerAlarm(transition.state);
-      await showPomodoroNotification(transition.completedPhase, transition.nextPhase);
-      return;
-    }
-    await syncTimerAlarm(state);
-    return;
-  }
-
-  await browser.alarms.clear(TIMER_ALARM_NAME);
+  await runExpiredTimers(await readTimerState(), Date.now());
 }
 
 async function syncTimerAlarm(state: PersistedTimerState) {
-  const deadlineMs =
-    state.activeTimer === "countdown" && state.countdown.status === "running"
-      ? state.countdown.deadlineMs
-      : state.activeTimer === "pomodoro" && state.pomodoro.status === "running"
-        ? state.pomodoro.deadlineMs
-        : null;
+  const deadlines = [
+    state.countdown.status === "running" ? state.countdown.deadlineMs : null,
+    state.pomodoro.status === "running" ? state.pomodoro.deadlineMs : null,
+  ].filter((deadline): deadline is number => typeof deadline === "number");
 
-  if (deadlineMs === null) {
+  if (deadlines.length === 0) {
     await browser.alarms.clear(TIMER_ALARM_NAME);
     return;
   }
 
-  await browser.alarms.create(TIMER_ALARM_NAME, { when: deadlineMs });
+  await browser.alarms.create(TIMER_ALARM_NAME, { when: Math.min(...deadlines) });
 }
 
 async function showPomodoroNotification(completedPhase: PomodoroPhase, nextPhase: PomodoroPhase) {
