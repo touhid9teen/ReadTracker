@@ -1,10 +1,12 @@
 node_modules/
 .next/
+apps/api/src/generated/
 .wxt/
 .output/
 dist/
 coverage/
 *.log
+*.tsbuildinfo
 .env
 .env.*
 !.env.example

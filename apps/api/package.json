@@ -3,21 +3,32 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
+    "predev": "prisma generate",
     "dev": "next dev --port 3001",
-    "build": "next build",
-    "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "build": "prisma generate && next build",
+    "start": "next start --port 3001",
+    "typecheck": "prisma generate && tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@readtrack/shared": "*",
+    "dotenv": "^17.4.2",
     "next": "^16.5.1",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "prisma": "^7.10.1",
     "typescript": "^5.9.0"
   }
 }

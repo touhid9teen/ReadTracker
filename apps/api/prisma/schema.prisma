@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ReadingMode {
+  timer
+  stopwatch
+  pomodoro
+}
+
+enum ReadingSessionStatus {
+  completed
+  cancelled
+}
+
+model User {
+  id            String           @id @default(uuid()) @db.Uuid
+  name          String?          @db.VarChar(100)
+  email         String           @unique @db.VarChar(320)
+  emailVerified DateTime?        @db.Timestamptz(3)
+  image         String?
+  passwordHash  String?          @db.VarChar(255)
+  sessions      ReadingSession[]
+  settings      UserSettings?
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@map("users")
+}
+
+model ReadingSession {
+  id              String               @id @default(uuid()) @db.Uuid
+  userId          String               @db.Uuid
+  startedAt       DateTime             @db.Timestamptz(3)
+  endedAt         DateTime             @db.Timestamptz(3)
+  durationSeconds Int
+  mode            ReadingMode
+  status          ReadingSessionStatus @default(completed)
+  createdAt       DateTime             @default(now()) @db.Timestamptz(3)
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@index([userId, status, endedAt])
+  @@map("reading_sessions")
+}
+
+model UserSettings {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @unique @db.Uuid
+  dailyGoalMinutes     Int      @default(180)
+  pomodoroDuration     Int      @default(25)
+  shortBreakDuration   Int      @default(5)
+  longBreakDuration    Int      @default(15)
+  notificationsEnabled Boolean  @default(true)
+  timeZone             String   @default("UTC") @db.VarChar(64)
+  createdAt            DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
