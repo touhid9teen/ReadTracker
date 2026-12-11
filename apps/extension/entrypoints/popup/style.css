@@ -511,6 +511,14 @@ button:focus-visible {
 .chart-placeholder > p { margin: 0; color: #7f88a1; font-size: 9px; text-align: center; }
 
 .history-card { min-height: 325px; }
+.history-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.history-list li { display: flex; min-height: 62px; align-items: center; gap: 10px; padding: 9px 2px; border-top: 1px solid rgba(132, 143, 176, 0.1); }
+.history-session-icon { display: grid; width: 34px; height: 34px; flex: none; place-items: center; color: #a891ff; border-radius: 11px; background: rgba(130, 105, 239, 0.12); }
+.history-session-icon svg { width: 18px; height: 18px; }
+.history-session-copy { display: grid; min-width: 0; gap: 4px; }
+.history-session-copy strong { overflow: hidden; color: #dce0ef; font-size: 10px; font-weight: 570; text-overflow: ellipsis; white-space: nowrap; }
+.history-session-copy > span { color: #8992ac; font-size: 9px; }
+.history-list time { margin-left: auto; color: #8b94ad; font-size: 8px; text-align: right; white-space: nowrap; }
 .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 20px 45px; text-align: center; }
 .empty-icon { width: 48px; height: 48px; color: #a694ff; margin-bottom: 13px; border: 1px solid rgba(149, 127, 245, 0.2); border-radius: 16px; background: rgba(126, 100, 230, 0.12); }
 .empty-icon svg { width: 23px; height: 23px; }

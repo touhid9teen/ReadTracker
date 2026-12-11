@@ -9,9 +9,13 @@ import {
   StopwatchView,
   TimerView,
 } from "../../views/ReadTrackViews";
-import { useCountdownTimer } from "../../hooks/useCountdownTimer";
-import { useStopwatch } from "../../hooks/useStopwatch";
-import { usePomodoro } from "../../hooks/usePomodoro";
+import { useTimerStore } from "../../hooks/useTimerStore";
+import {
+  createCountdownController,
+  createPomodoroController,
+  createStopwatchController,
+} from "../../services/timer-controllers";
+import { formatCompactDuration } from "../../services/timer-format";
 
 type Section = "timer" | "pomodoro" | "stopwatch" | "statistics" | "history" | "settings";
 
@@ -29,9 +33,17 @@ const librarySections: { id: Section; label: string; icon: IconName }[] = [
 
 export function PopupApp() {
   const [section, setSection] = useState<Section>("timer");
-  const countdown = useCountdownTimer();
-  const stopwatch = useStopwatch();
-  const pomodoro = usePomodoro();
+  const timerStore = useTimerStore();
+  const countdown = createCountdownController(timerStore);
+  const stopwatch = createStopwatchController(timerStore);
+  const pomodoro = createPomodoroController(timerStore);
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayReadingSeconds = timerStore.state.sessions
+    .filter((session) => session.endedAtMs >= todayStart.getTime())
+    .reduce((total, session) => total + session.durationSeconds, 0);
+  const todayReadingLabel =
+    todayReadingSeconds > 0 ? formatCompactDuration(todayReadingSeconds) : "No sessions yet";
 
   return (
     <main className="app-shell">
@@ -73,12 +85,12 @@ export function PopupApp() {
       </nav>
 
       <section className="view-container">
-        {section === "timer" && <TimerView timer={countdown} />}
+        {section === "timer" && <TimerView timer={countdown} todayReadingLabel={todayReadingLabel} />}
         {section === "pomodoro" && <PomodoroView pomodoro={pomodoro} />}
         {section === "stopwatch" && <StopwatchView stopwatch={stopwatch} />}
         {section === "statistics" && <StatisticsView />}
-        {section === "history" && <HistoryView />}
-        {section === "settings" && <SettingsView />}
+        {section === "history" && <HistoryView sessions={timerStore.state.sessions} />}
+        {section === "settings" && <SettingsView pomodoro={pomodoro} />}
       </section>
 
       <footer className="app-footer">
