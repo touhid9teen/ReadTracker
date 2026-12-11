@@ -28,6 +28,8 @@ npm run dev:extension
 npm run dev:api
 ```
 
+The extension's WXT development server uses port `3000`; the API uses `3001` so both can run at the same time. The API health endpoint is available at `http://localhost:3001/api/health`.
+
 When `npm run dev:extension` is running, WXT writes the development extension to `apps/extension/.output/chrome-mv3-dev`. Load that directory from `chrome://extensions` with Developer mode enabled. Production builds are written to `apps/extension/.output/chrome-mv3`.
 
 Build either workspace with `npm run build:extension` or `npm run build:api`.
