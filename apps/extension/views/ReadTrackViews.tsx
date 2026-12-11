@@ -12,16 +12,8 @@ import { formatClock, formatCompactDuration } from "../services/timer-format";
 
 const DURATION_PRESETS = [10, 15, 20, 25, 30, 45, 60, 90, 120];
 
-type Accent = "violet" | "rose" | "blue";
-
-const ACCENT_CLASSES: Record<Accent, string> = {
-  violet: "bg-[rgba(130,105,239,0.12)] text-[#a995ff]",
-  rose: "bg-[rgba(251,102,123,0.12)] text-[#ff8f96]",
-  blue: "bg-[rgba(84,171,222,0.12)] text-[#8fd0f0]",
-};
-
 export function TimerCard({
-  onRemove,
+  onRemove: _onRemove,
   timer,
 }: {
   onRemove: () => void;
@@ -39,51 +31,71 @@ export function TimerCard({
   }[timer.status];
 
   return (
-    <ToolCard
-      accent="violet"
-      icon="timer"
-      onRemove={onRemove}
-      progress={progress}
-      status={statusLabel}
-      time={formatClock(timer.remainingSeconds)}
-      title="Reading timer"
-    >
-      <CardButton
-        disabled={!timer.ready}
-        onClick={timer.status === "running" ? timer.pause : timer.start}
-        variant="primary"
-      >
-        {timer.status === "running"
-          ? "Pause"
-          : timer.status === "paused"
-            ? "Resume"
-            : timer.status === "finished"
-              ? "Start again"
-              : "Start"}
-      </CardButton>
-      <CardButton
-        disabled={!timer.ready || timer.status === "idle"}
-        onClick={isActive ? timer.stop : timer.reset}
-      >
-        {isActive ? "End" : "Reset"}
-      </CardButton>
-      <select
-        aria-label="Reading session length"
-        className="ml-auto h-7 rounded-lg border border-[rgba(144,130,221,0.22)] bg-[#191d32] px-1.5 text-[10px] text-[#d8d5f1] disabled:opacity-50"
-        disabled={!timer.ready || isActive}
-        onChange={(event) => timer.setDurationMinutes(Number(event.target.value))}
-        value={timer.durationMinutes}
-      >
-        {DURATION_PRESETS.map((minutes) => (
-          <option key={minutes} value={minutes}>{minutes} min</option>
-        ))}
-      </select>
-    </ToolCard>
+    <section className="relative overflow-hidden rounded-[20px] border border-[rgba(136,147,183,0.14)] bg-[linear-gradient(150deg,rgba(28,34,56,0.92),rgba(20,24,41,0.95))] p-4 shadow-[0_12px_30px_rgba(0,0,0,0.18)]">
+      <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full bg-[radial-gradient(circle,rgba(123,97,226,0.25),transparent_70%)]" />
+      <div className="pointer-events-none absolute right-3 bottom-2 opacity-30 [&_svg]:size-20 text-[#a995ff]">
+        <Icon name="book" />
+      </div>
+      <div className="relative flex items-center gap-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-[rgba(130,105,239,0.15)] text-[#a995ff] [&_svg]:size-[18px]">
+          <Icon name="timer" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12px] font-semibold text-[#e8eaf5]">Reading Timer</span>
+          <span className="block text-[9px] text-[#8992ac]">Track your reading time</span>
+        </span>
+      </div>
+      <div className="relative mt-3 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[34px] font-bold leading-none tracking-[-0.04em] text-white [font-variant-numeric:tabular-nums]">
+            {formatClock(timer.remainingSeconds)}
+          </div>
+          <span className="mt-2 block h-[5px] w-full max-w-[150px] overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]">
+            <span
+              className="block h-full rounded-full bg-[linear-gradient(90deg,#7b65f0,#566fe7)] transition-[width] duration-300"
+              style={{ width: `${progress * 100}%` }}
+            />
+          </span>
+        </div>
+      </div>
+      <div className="relative mt-3 flex items-center gap-2">
+        <button
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[linear-gradient(105deg,#684ce3,#566fe7)] px-4 text-[11px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.25)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          disabled={!timer.ready}
+          onClick={timer.status === "running" ? timer.pause : timer.start}
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" className="size-3.5 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          {timer.status === "running" ? "Pause" : timer.status === "paused" ? "Resume" : timer.status === "finished" ? "Start again" : "Start"}
+        </button>
+        <button
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(137,149,183,0.2)] bg-[rgba(44,51,76,0.6)] px-4 text-[11px] font-medium text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          disabled={!timer.ready || timer.status === "idle"}
+          onClick={isActive ? timer.stop : timer.reset}
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6" /></svg>
+          {isActive ? "Reset" : "Reset"}
+        </button>
+        <select
+          aria-label="Reading session length"
+          className="ml-auto h-8 rounded-full border border-[rgba(144,130,221,0.22)] bg-[#191d32] px-2.5 text-[10px] text-[#d8d5f1] disabled:opacity-50"
+          disabled={!timer.ready || isActive}
+          onChange={(event) => timer.setDurationMinutes(Number(event.target.value))}
+          value={timer.durationMinutes}
+        >
+          {DURATION_PRESETS.map((minutes) => (
+            <option key={minutes} value={minutes}>{minutes} min</option>
+          ))}
+        </select>
+      </div>
+      <p className="relative mt-2 text-[9px] text-[#707994]">{statusLabel}</p>
+    </section>
   );
 }
 
 export function PomodoroCard({
-  onRemove,
+  onRemove: _onRemove,
   pomodoro,
 }: {
   onRemove: () => void;
@@ -96,40 +108,67 @@ export function PomodoroCard({
         ? pomodoro.shortBreakMinutes
         : pomodoro.longBreakMinutes;
   const progress = Math.max(0, Math.min(1, 1 - pomodoro.remainingSeconds / Math.max(1, phaseMinutes * 60)));
-  const phaseLabel = {
-    focus: "Focus",
-    shortBreak: "Short break",
-    longBreak: "Long break",
-  }[pomodoro.phase];
+  const phaseLabel = { focus: "Focus", shortBreak: "Short break", longBreak: "Long break" }[pomodoro.phase];
   const isActive = pomodoro.status === "running" || pomodoro.status === "paused";
 
   return (
-    <ToolCard
-      accent="rose"
-      icon="tomato"
-      onRemove={onRemove}
-      progress={progress}
-      status={`${phaseLabel} · ${pomodoro.completedFocusSessions} focus done`}
-      time={formatClock(pomodoro.remainingSeconds)}
-      title="Pomodoro"
-    >
-      <CardButton
-        disabled={!pomodoro.ready}
-        onClick={pomodoro.status === "running" ? pomodoro.pause : pomodoro.start}
-        variant="primary"
-      >
-        {pomodoro.status === "running" ? "Pause" : pomodoro.status === "paused" ? "Resume" : "Start"}
-      </CardButton>
-      <CardButton disabled={!pomodoro.ready || !isActive} onClick={pomodoro.stop}>
-        End
-      </CardButton>
-      <span className="ml-auto text-[9px] text-[#7f88a2]">{pomodoro.focusMinutes}/{pomodoro.shortBreakMinutes}/{pomodoro.longBreakMinutes} min</span>
-    </ToolCard>
+    <section className="relative overflow-hidden rounded-[20px] border border-[rgba(136,147,183,0.14)] bg-[linear-gradient(150deg,rgba(28,34,56,0.92),rgba(20,24,41,0.95))] p-4 shadow-[0_12px_30px_rgba(0,0,0,0.18)]">
+      <div className="pointer-events-none absolute -right-4 -bottom-4 h-28 w-28 rounded-full bg-[radial-gradient(circle,rgba(251,102,123,0.18),transparent_70%)]" />
+      <div className="pointer-events-none absolute right-2 bottom-1 opacity-25 [&_svg]:size-16 text-[#ff8f96]">
+        <Icon name="tomato" />
+      </div>
+      <div className="relative flex items-center gap-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-[rgba(251,102,123,0.12)] text-[#ff8f96] [&_svg]:size-[18px]">
+          <Icon name="tomato" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12px] font-semibold text-[#e8eaf5]">Pomodoro</span>
+          <span className="block text-[9px] text-[#8992ac]">Focus for {pomodoro.focusMinutes} min, take a {pomodoro.shortBreakMinutes} min break</span>
+        </span>
+        <button
+          className="inline-flex h-7 items-center gap-1 rounded-full border border-[rgba(144,130,221,0.22)] bg-[#191d32] px-2.5 text-[10px] text-[#d8d5f1]"
+          type="button"
+        >
+          {formatClock(pomodoro.remainingSeconds === 0 ? phaseMinutes * 60 : pomodoro.remainingSeconds)}
+          <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+      </div>
+      <div className="relative mt-3 text-[30px] font-bold leading-none tracking-[-0.04em] text-white [font-variant-numeric:tabular-nums]">
+        {formatClock(pomodoro.remainingSeconds)}
+      </div>
+      <span className="relative mt-2 block h-[5px] w-full overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]">
+        <span
+          className="block h-full rounded-full bg-[linear-gradient(90deg,#ff6b8a,#7b65f0)] transition-[width] duration-300"
+          style={{ width: `${progress * 100}%` }}
+        />
+      </span>
+      <div className="relative mt-3 flex items-center gap-2">
+        <button
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[linear-gradient(105deg,#684ce3,#566fe7)] px-4 text-[11px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.25)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          disabled={!pomodoro.ready}
+          onClick={pomodoro.status === "running" ? pomodoro.pause : pomodoro.start}
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" className="size-3.5 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          {pomodoro.status === "running" ? "Pause" : pomodoro.status === "paused" ? "Resume" : "Start"}
+        </button>
+        <button
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(137,149,183,0.2)] bg-[rgba(44,51,76,0.6)] px-4 text-[11px] font-medium text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          disabled={!pomodoro.ready}
+          onClick={() => {}}
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.4 1a7.4 7.4 0 0 0-2-.9L14.5 2h-5l-.4 3.1a7.4 7.4 0 0 0-2 .9l-2.4-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.4-1a7.4 7.4 0 0 0 2 .9l.4 3.1h5l.4-3.1a7.4 7.4 0 0 0 2-.9l2.4 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z" /></svg>
+          Settings
+        </button>
+        <span className="ml-auto text-[9px] text-[#7f88a2]">{phaseLabel} · {pomodoro.completedFocusSessions} done</span>
+      </div>
+    </section>
   );
 }
 
 export function StopwatchCard({
-  onRemove,
+  onRemove: _onRemove,
   stopwatch,
 }: {
   onRemove: () => void;
@@ -137,132 +176,201 @@ export function StopwatchCard({
 }) {
   const elapsedSeconds = Math.floor(stopwatch.elapsedMs / 1_000);
   const isActive = stopwatch.status === "running" || stopwatch.status === "paused";
-  const statusLabel = {
-    idle: "Ready",
-    running: "Running",
-    paused: "Paused",
-    stopped: "Stopped",
-  }[stopwatch.status];
+  const statusLabel = { idle: "Ready", running: "Running", paused: "Paused", stopped: "Stopped" }[stopwatch.status];
 
   return (
-    <ToolCard
-      accent="blue"
-      icon="stopwatch"
-      onRemove={onRemove}
-      status={`${statusLabel} · ${stopwatch.laps.length} ${stopwatch.laps.length === 1 ? "lap" : "laps"}`}
-      time={formatClock(elapsedSeconds, true)}
-      title="Stopwatch"
-    >
-      <CardButton
-        disabled={!stopwatch.ready}
-        onClick={stopwatch.status === "running" ? stopwatch.pause : stopwatch.start}
-        variant="primary"
-      >
-        {stopwatch.status === "running"
-          ? "Pause"
-          : stopwatch.status === "paused"
-            ? "Resume"
-            : stopwatch.status === "stopped"
-              ? "Start new"
-              : "Start"}
-      </CardButton>
-      {isActive && (
-        <CardButton disabled={!stopwatch.ready} onClick={stopwatch.addLap}>
-          Lap
-        </CardButton>
-      )}
-      <CardButton
-        disabled={!stopwatch.ready || (!isActive && stopwatch.status !== "stopped")}
-        onClick={isActive ? stopwatch.stop : stopwatch.reset}
-        variant={isActive ? "danger" : "ghost"}
-      >
-        {isActive ? "Stop" : "Reset"}
-      </CardButton>
-    </ToolCard>
-  );
-}
-
-function ToolCard({
-  accent,
-  children,
-  icon,
-  onRemove,
-  progress,
-  status,
-  time,
-  title,
-}: {
-  accent: Accent;
-  children: ReactNode;
-  icon: IconName;
-  onRemove: () => void;
-  progress?: number;
-  status: string;
-  time: string;
-  title: string;
-}) {
-  return (
-    <section className="rounded-[16px] border border-[rgba(136,147,183,0.13)] bg-[linear-gradient(150deg,rgba(28,34,56,0.9),rgba(20,24,41,0.92))] px-3 py-2.5 shadow-[0_10px_24px_rgba(0,0,0,0.12)]">
-      <div className="flex items-center gap-2">
-        <span className={`grid size-8 shrink-0 place-items-center rounded-[10px] ${ACCENT_CLASSES[accent]} [&_svg]:size-[17px]`}>
-          <Icon name={icon} />
+    <section className="relative overflow-hidden rounded-[20px] border border-[rgba(136,147,183,0.14)] bg-[linear-gradient(150deg,rgba(28,34,56,0.92),rgba(20,24,41,0.95))] p-4 shadow-[0_12px_30px_rgba(0,0,0,0.18)]">
+      <div className="pointer-events-none absolute -right-4 -top-4 h-28 w-28 rounded-full bg-[radial-gradient(circle,rgba(84,171,222,0.18),transparent_70%)]" />
+      <div className="pointer-events-none absolute right-2 bottom-1 opacity-25 [&_svg]:size-16 text-[#8fd0f0]">
+        <Icon name="stopwatch" />
+      </div>
+      <div className="relative flex items-center gap-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-[rgba(84,171,222,0.12)] text-[#8fd0f0] [&_svg]:size-[18px]">
+          <Icon name="stopwatch" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[10px] font-medium text-[#dce0ef]">{title}</span>
-          <span className="block truncate text-[9px] text-[#8992ac]">{status}</span>
+          <span className="block text-[12px] font-semibold text-[#e8eaf5]">Stopwatch</span>
+          <span className="block text-[9px] text-[#8992ac]">Measure your reading time</span>
         </span>
-        <strong className="shrink-0 text-[19px] font-semibold tracking-[-0.04em] text-[#f4f3ff] [font-variant-numeric:tabular-nums]">
-          {time}
-        </strong>
+      </div>
+      <div className="relative mt-3 text-[30px] font-bold leading-none tracking-[-0.04em] text-white [font-variant-numeric:tabular-nums]">
+        {formatClock(elapsedSeconds, true)}
+      </div>
+      <div className="relative mt-3 flex items-center gap-2">
         <button
-          aria-label={`Remove ${title}`}
-          className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-lg border border-transparent text-[#7d86a0] transition-colors duration-150 hover:bg-[rgba(220,118,149,0.12)] hover:text-[#e5a2b3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] [&_svg]:size-[14px]"
-          onClick={onRemove}
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[linear-gradient(105deg,#684ce3,#566fe7)] px-4 text-[11px] font-semibold text-white shadow-[0_6px_14px_rgba(95,76,221,0.25)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          disabled={!stopwatch.ready}
+          onClick={stopwatch.status === "running" ? stopwatch.pause : stopwatch.start}
           type="button"
         >
-          <Icon name="close" />
+          <svg viewBox="0 0 24 24" className="size-3.5 fill-current" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          {stopwatch.status === "running" ? "Pause" : stopwatch.status === "paused" ? "Resume" : stopwatch.status === "stopped" ? "Start new" : "Start"}
         </button>
+        {isActive && (
+          <button
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(137,149,183,0.2)] bg-[rgba(44,51,76,0.6)] px-4 text-[11px] font-medium text-[#c5cbe0] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+            disabled={!stopwatch.ready}
+            onClick={stopwatch.addLap}
+            type="button"
+          >
+            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" y1="22" x2="4" y2="15" /></svg>
+            Lap
+          </button>
+        )}
+        <button
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(220,118,149,0.18)] bg-[rgba(108,46,68,0.16)] px-4 text-[11px] font-medium text-[#e5a2b3] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff]"
+          disabled={!stopwatch.ready || (!isActive && stopwatch.status !== "stopped")}
+          onClick={isActive ? stopwatch.stop : stopwatch.reset}
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+          {isActive ? "Stop" : "Reset"}
+        </button>
+        <span className="ml-auto text-[9px] text-[#7f88a2]">{statusLabel} · {stopwatch.laps.length} laps</span>
       </div>
-      {progress !== undefined && (
-        <span className="mt-2 block h-[3px] overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]">
-          <span
-            className="block h-full rounded-full bg-[linear-gradient(90deg,#7b65f0,#566fe7)] transition-[width] duration-300"
-            style={{ width: `${progress * 100}%` }}
-          />
-        </span>
-      )}
-      <div className="mt-2 flex items-center gap-1.5">{children}</div>
     </section>
   );
 }
 
-function CardButton({
-  children,
-  disabled,
-  onClick,
-  variant = "ghost",
+export function TodayProgressCard({
+  localSessions,
+  onViewDetails,
+  refreshKey,
+  userId,
 }: {
-  children: ReactNode;
-  disabled?: boolean;
-  onClick: () => void;
-  variant?: "primary" | "ghost" | "danger";
+  localSessions: StoredReadingSession[];
+  onViewDetails?: () => void;
+  refreshKey: number;
+  userId: string | null;
 }) {
-  const variantClass =
-    variant === "primary"
-      ? "border-[rgba(188,172,255,0.17)] bg-[linear-gradient(105deg,#684ce3,#566fe7)] text-[#f5f2ff] shadow-[0_6px_14px_rgba(95,76,221,0.2)]"
-      : variant === "danger"
-        ? "border-[rgba(220,118,149,0.16)] bg-[rgba(108,46,68,0.16)] text-[#e5a2b3] hover:bg-[rgba(140,56,83,0.25)]"
-        : "border-[rgba(137,149,183,0.16)] bg-[rgba(44,51,76,0.8)] text-[#c5cbe0] hover:bg-[rgba(58,66,95,0.85)]";
+  const [remoteResult, setRemoteResult] = useState<{ userId: string; data: ReadingAnalytics } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!userId) {
+      setRemoteResult(null);
+      return () => { active = false; };
+    }
+    void getReadingAnalytics("7d").then((data) => {
+      if (active) setRemoteResult({ userId, data });
+    }).catch(() => {
+      if (active) setRemoteResult(null);
+    });
+    return () => { active = false; };
+  }, [refreshKey, userId]);
+
+  const analytics =
+    userId && remoteResult?.userId === userId
+      ? remoteResult.data
+      : getLocalAnalytics("7d", localSessions);
+
+  const todaySeconds = analytics.days.length ? analytics.days[analytics.days.length - 1].readingSeconds : 0;
+  const goalSeconds = Math.max(60, analytics.dailyGoalMinutes * 60);
+  const progress = Math.max(0, Math.min(1, todaySeconds / goalSeconds));
+  const circumference = 2 * Math.PI * 46;
+  const dash = circumference * progress;
 
   return (
-    <button
-      className={`h-7 cursor-pointer rounded-lg border px-2.5 text-[10px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b8cff] ${variantClass}`}
-      disabled={disabled}
-      onClick={onClick}
-      type="button"
-    >
-      {children}
-    </button>
+    <section className="rounded-[20px] border border-[rgba(136,147,183,0.14)] bg-[linear-gradient(150deg,rgba(28,34,56,0.92),rgba(20,24,41,0.95))] p-4 shadow-[0_12px_30px_rgba(0,0,0,0.18)]">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-[rgba(130,105,239,0.15)] text-[#a995ff] [&_svg]:size-[18px]">
+            <Icon name="chart" />
+          </span>
+          <span className="text-[12px] font-semibold text-[#e8eaf5]">Today's Progress</span>
+        </div>
+        {onViewDetails && (
+          <button
+            className="text-[10px] font-medium text-[#a995ff] hover:text-[#c8b9ff]"
+            onClick={onViewDetails}
+            type="button"
+          >
+            View Details →
+          </button>
+        )}
+      </div>
+      <div className="mt-3 flex items-center gap-4">
+        <div className="relative grid place-items-center">
+          <svg width="112" height="112" viewBox="0 0 112 112" className="-rotate-90">
+            <circle cx="56" cy="56" r="46" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
+            <circle
+              cx="56"
+              cy="56"
+              r="46"
+              fill="none"
+              stroke="url(#progressGradient)"
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeDasharray={`${dash} ${circumference}`}
+            />
+            <defs>
+              <linearGradient id="progressGradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#7b65f0" />
+                <stop offset="100%" stopColor="#566fe7" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span className="absolute grid place-items-center text-[#a995ff] [&_svg]:size-6">
+            <Icon name="book" />
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[22px] font-bold leading-none text-white [font-variant-numeric:tabular-nums]">
+            {formatCompactDuration(todaySeconds)}
+          </div>
+          <div className="mt-1 text-[10px] text-[#8992ac]">of {formatCompactDuration(goalSeconds)} goal</div>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="block h-[4px] flex-1 overflow-hidden rounded-full bg-[rgba(255,255,255,0.06)]">
+              <span
+                className="block h-full rounded-full bg-[linear-gradient(90deg,#7b65f0,#566fe7)]"
+                style={{ width: `${progress * 100}%` }}
+              />
+            </span>
+            <span className="text-[9px] text-[#a995ff]">{Math.round(progress * 100)}%</span>
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[rgba(132,143,176,0.1)] pt-3 text-center">
+        <div>
+          <div className="text-[#a995ff] [&_svg]:size-4 mx-auto grid place-items-center"><Icon name="chart" /></div>
+          <div className="mt-1 text-[13px] font-semibold text-white">{analytics.totalSessions}</div>
+          <div className="text-[8px] text-[#8992ac]">Sessions</div>
+        </div>
+        <div>
+          <div className="text-[#ffbf50] [&_svg]:size-4 mx-auto grid place-items-center">
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" /></svg>
+          </div>
+          <div className="mt-1 text-[13px] font-semibold text-white">{analytics.currentStreakDays} {analytics.currentStreakDays === 1 ? "day" : "days"}</div>
+          <div className="text-[8px] text-[#8992ac]">Streak</div>
+        </div>
+        <div>
+          <div className="text-[#ffbf50] [&_svg]:size-4 mx-auto grid place-items-center">
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6m12 0h1.5a2.5 2.5 0 0 1 0 5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22m7-7.34V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" /></svg>
+          </div>
+          <div className="mt-1 text-[13px] font-semibold text-white">{formatCompactDuration(analytics.totalReadingSeconds)}</div>
+          <div className="text-[8px] text-[#8992ac]">Total</div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function BannerCard({ streak }: { streak: number }) {
+  return (
+    <section className="relative overflow-hidden rounded-[20px] border border-[rgba(136,147,183,0.14)] bg-[linear-gradient(135deg,rgba(42,30,80,0.9),rgba(20,24,41,0.95))] p-4 shadow-[0_12px_30px_rgba(0,0,0,0.18)]">
+      <div className="pointer-events-none absolute right-0 top-0 h-full w-1/2 bg-[radial-gradient(ellipse_at_100%_50%,rgba(123,97,226,0.25),transparent_70%)]" />
+      <div className="pointer-events-none absolute right-2 bottom-0 opacity-20 [&_svg]:size-24 text-[#a995ff]">
+        <svg viewBox="0 0 24 24" className="size-24" fill="none" stroke="currentColor" strokeWidth="0.5" aria-hidden="true">
+          <path d="M2 20h20M4 20l4-8 4 4 4-10 4 6v8" />
+        </svg>
+      </div>
+      <div className="relative flex items-center gap-2">
+        <span className="text-[16px]">✨</span>
+        <span className="text-[11px] font-medium text-[#dce0ef]">
+          Keep going! You're on a {streak}-day streak! 🎉
+        </span>
+      </div>
+    </section>
   );
 }
 
@@ -373,7 +481,7 @@ export function StatisticsView({
   );
 }
 
-function getLocalAnalytics(range: AnalyticsRange, sessions: StoredReadingSession[]): ReadingAnalytics {
+export function getLocalAnalytics(range: AnalyticsRange, sessions: StoredReadingSession[]): ReadingAnalytics {
   const dayCount = range === "7d" ? 7 : range === "30d" ? 30 : 90;
   const today = localDateKey(new Date());
   const firstDay = shiftLocalDate(today, -(dayCount - 1));
@@ -439,7 +547,9 @@ function ViewHeading({ eyebrow, title }: { eyebrow: string; title: string }) {
 function MetricCard({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
     <section className="grid min-h-[81px] grid-cols-[26px_1fr] content-center items-center gap-x-[7px] rounded-[15px] border border-[rgba(136,147,183,0.13)] p-[11px] shadow-[0_12px_30px_rgba(0,0,0,0.12)] bg-[linear-gradient(150deg,rgba(28,34,56,0.88),rgba(20,24,41,0.9))] [&>span:nth-child(2)]:text-[9px] [&>span:nth-child(2)]:leading-[1.3] [&>span:nth-child(2)]:text-[#9da5bd] [&>strong]:col-start-2 [&>strong]:mt-[5px] [&>strong]:text-[15px] [&>strong]:font-semibold [&>strong]:text-[#ececff]">
-      <span className="grid size-[25px] place-items-center rounded-lg bg-[rgba(130,105,239,0.12)] text-[#a995ff] [&_svg]:size-[14px]"><Icon name={icon} /></span>
+      <span className="grid size-[26px] place-items-center rounded-[8px] bg-[rgba(255,177,65,0.1)] text-[#ffbf50] [&_svg]:size-[15px]">
+        <Icon name={icon} />
+      </span>
       <span>{label}</span>
       <strong>{value}</strong>
     </section>
