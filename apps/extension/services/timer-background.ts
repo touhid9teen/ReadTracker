@@ -19,10 +19,15 @@ import {
 
 type ActionResult = { ok: true } | { ok: false; reason: string };
 
+function generateId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `rt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 let queue = Promise.resolve();
 let badgeTicker: ReturnType<typeof setInterval> | null = null;
-let badgeRotation = 0;
-let badgeRunningSignature = "";
 
 export function initializeTimerBackground() {
   browser.runtime.onMessage.addListener((message: unknown) => {
@@ -50,7 +55,7 @@ export function initializeTimerBackground() {
 }
 
 function serialize<T>(operation: () => Promise<T>): Promise<T> {
-  const result = queue.then(operation, operation);
+  const result = queue.then(() => operation());
   queue = result.then(() => undefined, () => undefined);
   return result;
 }
@@ -74,10 +79,18 @@ function isInitializeMessage(value: unknown): value is TimerInitializeMessage {
   );
 }
 
+function migrateTimerState(stored: unknown): PersistedTimerState | null {
+  if (!stored || typeof stored !== "object") return null;
+  const candidate = stored as { version?: unknown };
+  if (candidate.version === 1) return stored as PersistedTimerState;
+  // Unknown/future versions fall back to a fresh state rather than crashing.
+  return null;
+}
+
 async function readTimerState(): Promise<PersistedTimerState> {
   const stored = await browser.storage.local.get(TIMER_STATE_KEY);
-  const state = stored[TIMER_STATE_KEY] as PersistedTimerState | undefined;
-  if (state?.version === 1) return state;
+  const migrated = migrateTimerState(stored[TIMER_STATE_KEY]);
+  if (migrated) return migrated;
 
   const initialState = createInitialTimerState();
   await writeTimerState(initialState);
@@ -176,7 +189,7 @@ function transitionPomodoro(
         remainingMs: nextDurationMs,
         deadlineMs: nowMs + nextDurationMs,
         focusSessionStartedAtMs: nextPhase === "focus" ? nowMs : null,
-        focusSessionId: nextPhase === "focus" ? crypto.randomUUID() : null,
+        focusSessionId: nextPhase === "focus" ? generateId() : null,
       },
     },
   };
@@ -243,7 +256,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
           : state.countdown.remainingMs;
       const totalMs = state.countdown.durationMinutes * 60_000;
       const session = createSession(
-        state.countdown.sessionStartedAtMs ? crypto.randomUUID() : null,
+        state.countdown.sessionStartedAtMs ? generateId() : null,
         "timer",
         state.countdown.sessionStartedAtMs,
         nowMs,
@@ -318,7 +331,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
           ? state.stopwatch.elapsedMs + Math.max(0, nowMs - (state.stopwatch.startedAtMs ?? nowMs))
           : state.stopwatch.elapsedMs;
       const session = createSession(
-        state.stopwatch.sessionStartedAtMs ? crypto.randomUUID() : null,
+        state.stopwatch.sessionStartedAtMs ? generateId() : null,
         "stopwatch",
         state.stopwatch.sessionStartedAtMs,
         nowMs,
@@ -409,7 +422,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
           remainingMs,
           deadlineMs: nowMs + remainingMs,
           focusSessionStartedAtMs: isStartingFocus ? nowMs : state.pomodoro.focusSessionStartedAtMs,
-          focusSessionId: isStartingFocus ? crypto.randomUUID() : state.pomodoro.focusSessionId,
+          focusSessionId: isStartingFocus ? generateId() : state.pomodoro.focusSessionId,
         },
       };
       break;
@@ -461,7 +474,7 @@ async function finishCountdown(state: PersistedTimerState, nowMs: number) {
   const countdown = state.countdown;
   const completedAtMs = countdown.deadlineMs ?? nowMs;
   const session = createSession(
-    countdown.sessionStartedAtMs ? crypto.randomUUID() : null,
+    countdown.sessionStartedAtMs ? generateId() : null,
     "timer",
     countdown.sessionStartedAtMs,
     completedAtMs,
@@ -544,8 +557,8 @@ async function showPomodoroNotification(completedPhase: PomodoroPhase, nextPhase
     const stored = await browser.storage.local.get(USER_SETTINGS_STORAGE_KEY);
     const userSettings = stored[USER_SETTINGS_STORAGE_KEY] as { notificationsEnabled?: boolean } | undefined;
     if (userSettings?.notificationsEnabled === false) return;
-  } catch {
-    // Keep the existing default notification behavior if local settings are unavailable.
+  } catch (error) {
+    console.debug("[ReadTrack] user settings unavailable", error);
   }
 
   const title = completedPhase === "focus" ? "Focus session complete" : "Break complete";
@@ -564,15 +577,18 @@ async function showPomodoroNotification(completedPhase: PomodoroPhase, nextPhase
       message,
       priority: 1,
     });
-  } catch {
-    // The timer should keep running even if desktop notifications are unavailable.
+  } catch (error) {
+    console.debug("[ReadTrack] notification failed", error);
   }
 }
 
+// NOTE: MV3 service workers are terminated when idle (~30s). setInterval
+// stops on termination, so in production the badge refreshes on the next
+// wake (alarm/message) rather than every second. True 1s updates require an
+// offscreen document or accepting 1-min alarm granularity.
 function ensureBadgeTicker() {
   if (badgeTicker !== null) return;
   badgeTicker = setInterval(() => {
-    badgeRotation = (badgeRotation + 1) % 100000;
     void serialize(async () => {
       const nextState = await runExpiredTimers(await readTimerState(), Date.now());
       await updateBadge(nextState, Date.now());
@@ -636,15 +652,9 @@ async function updateBadge(state: PersistedTimerState, nowMs: number) {
       return;
     }
 
-    const signature = running.map((timer) => timer.key).join(",");
-    if (signature !== badgeRunningSignature) {
-      badgeRunningSignature = signature;
-      badgeRotation = 0;
-    }
-
-    // Chrome badges hold ~4 characters, so cycle through running timers on the
-    // icon and list every running timer's time in the hover title.
-    const current = running[badgeRotation % running.length];
+    // Chrome badges hold ~4 characters, so show the primary (first running)
+    // timer on the icon and list every running timer's time in the hover title.
+    const current = running[0];
     const totalSeconds = Math.max(0, Math.ceil(current.remainingMs / 1000));
     const badgeText = totalSeconds >= 60 ? `${Math.ceil(totalSeconds / 60)}m` : `${totalSeconds}s`;
     await browser.action?.setBadgeText?.({ text: badgeText });
@@ -664,7 +674,7 @@ async function updateBadge(state: PersistedTimerState, nowMs: number) {
     }
 
     ensureBadgeTicker();
-  } catch {
-    // Badge updates are best-effort and must not break timers.
+  } catch (error) {
+    console.debug("[ReadTrack] badge update failed", error);
   }
 }
