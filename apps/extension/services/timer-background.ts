@@ -1,4 +1,5 @@
 import { browser } from "wxt/browser";
+import { formatClock } from "./timer-format";
 import {
   createInitialTimerState,
   MAX_SAVED_SESSIONS,
@@ -19,6 +20,9 @@ import {
 type ActionResult = { ok: true } | { ok: false; reason: string };
 
 let queue = Promise.resolve();
+let badgeTicker: ReturnType<typeof setInterval> | null = null;
+let badgeRotation = 0;
+let badgeRunningSignature = "";
 
 export function initializeTimerBackground() {
   browser.runtime.onMessage.addListener((message: unknown) => {
@@ -449,6 +453,7 @@ async function handleAction(action: TimerAction): Promise<ActionResult> {
   if (reason) return { ok: false, reason };
   if (nextState !== state) await writeTimerState(nextState);
   await syncTimerAlarm(nextState);
+  await updateBadge(nextState, nowMs);
   return { ok: true };
 }
 
@@ -508,6 +513,7 @@ async function runExpiredTimers(state: PersistedTimerState, nowMs: number) {
     await showPomodoroNotification(completedPomodoro.completedPhase, completedPomodoro.nextPhase);
   }
 
+  await updateBadge(nextState, nowMs);
   return nextState;
 }
 
@@ -560,5 +566,105 @@ async function showPomodoroNotification(completedPhase: PomodoroPhase, nextPhase
     });
   } catch {
     // The timer should keep running even if desktop notifications are unavailable.
+  }
+}
+
+function ensureBadgeTicker() {
+  if (badgeTicker !== null) return;
+  badgeTicker = setInterval(() => {
+    badgeRotation = (badgeRotation + 1) % 100000;
+    void serialize(async () => {
+      const nextState = await runExpiredTimers(await readTimerState(), Date.now());
+      await updateBadge(nextState, Date.now());
+    });
+  }, 1000);
+}
+
+function stopBadgeTicker() {
+  if (badgeTicker !== null) {
+    clearInterval(badgeTicker);
+    badgeTicker = null;
+  }
+}
+
+interface RunningTimer {
+  key: string;
+  label: string;
+  remainingMs: number;
+  elapsed: boolean;
+}
+
+function collectRunningTimers(state: PersistedTimerState, nowMs: number): RunningTimer[] {
+  const running: RunningTimer[] = [];
+  if (state.countdown.status === "running" && typeof state.countdown.deadlineMs === "number") {
+    running.push({
+      key: "countdown",
+      label: "Timer",
+      remainingMs: Math.max(0, state.countdown.deadlineMs - nowMs),
+      elapsed: false,
+    });
+  }
+  if (state.pomodoro.status === "running" && typeof state.pomodoro.deadlineMs === "number") {
+    running.push({
+      key: "pomodoro",
+      label: "Pomodoro",
+      remainingMs: Math.max(0, state.pomodoro.deadlineMs - nowMs),
+      elapsed: false,
+    });
+  }
+  if (state.stopwatch.status === "running") {
+    running.push({
+      key: "stopwatch",
+      label: "Stopwatch",
+      remainingMs:
+        state.stopwatch.elapsedMs +
+        Math.max(0, nowMs - (state.stopwatch.startedAtMs ?? nowMs)),
+      elapsed: true,
+    });
+  }
+  return running;
+}
+
+async function updateBadge(state: PersistedTimerState, nowMs: number) {
+  try {
+    const running = collectRunningTimers(state, nowMs);
+
+    if (running.length === 0) {
+      await browser.action?.setBadgeText?.({ text: "" });
+      await browser.action?.setTitle?.({ title: "ReadTrack" });
+      stopBadgeTicker();
+      return;
+    }
+
+    const signature = running.map((timer) => timer.key).join(",");
+    if (signature !== badgeRunningSignature) {
+      badgeRunningSignature = signature;
+      badgeRotation = 0;
+    }
+
+    // Chrome badges hold ~4 characters, so cycle through running timers on the
+    // icon and list every running timer's time in the hover title.
+    const current = running[badgeRotation % running.length];
+    const totalSeconds = Math.max(0, Math.ceil(current.remainingMs / 1000));
+    const badgeText = totalSeconds >= 60 ? `${Math.ceil(totalSeconds / 60)}m` : `${totalSeconds}s`;
+    await browser.action?.setBadgeText?.({ text: badgeText });
+    await browser.action?.setBadgeBackgroundColor?.({ color: "#7c3aed" });
+
+    if (running.length === 1) {
+      const clock = formatClock(totalSeconds);
+      const title = current.elapsed ? `ReadTrack - ${clock} elapsed` : `ReadTrack - ${clock} remaining`;
+      await browser.action?.setTitle?.({ title });
+    } else {
+      const parts = running.map((timer) => {
+        const seconds = Math.max(0, Math.ceil(timer.remainingMs / 1000));
+        const clock = formatClock(seconds);
+        return timer.elapsed ? `${timer.label} ${clock} elapsed` : `${timer.label} ${clock} remaining`;
+      });
+      await browser.action?.setTitle?.({ title: `ReadTrack - ${parts.join(" | ")}` });
+    }
+
+    ensureBadgeTicker();
+  } catch {
+    // Badge updates are best-effort and must not break timers.
   }
 }
